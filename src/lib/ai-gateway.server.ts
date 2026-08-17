@@ -1,0 +1,416 @@
+import { landmarkCatalog, findCatalogEntry } from "@/lib/landmark-catalog";
+import { answerQuestion } from "@/lib/jordan-data";
+import type {
+  ChatMessage,
+  ChatResult,
+  GuideContext,
+  LocalFind,
+  LocalSearchResult,
+  PlanDay,
+  TripPlanResult,
+  VisionResult,
+} from "@/lib/ai-types";
+
+const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL = "google/gemini-3.6-flash";
+
+class FriendlyAiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+function apiKey(): string | undefined {
+  return process.env["LOVABLE_API_KEY"];
+}
+
+async function callGateway(body: Record<string, unknown>): Promise<string> {
+  const key = apiKey();
+  if (!key) throw new FriendlyAiError("AI provider not configured", 503);
+
+  const res = await fetch(GATEWAY, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Lovable-API-Key": key,
+      "X-Lovable-AIG-SDK": "fetch",
+    },
+    body: JSON.stringify({ model: MODEL, ...body }),
+  });
+
+  if (res.status === 429) throw new FriendlyAiError("rate_limited", 429);
+  if (res.status === 402) throw new FriendlyAiError("no_credits", 402);
+  if (!res.ok) throw new FriendlyAiError(`upstream_${res.status}`, res.status);
+
+  const json = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  const text = json.choices?.[0]?.message?.content?.trim();
+  if (!text) throw new FriendlyAiError("empty_response", 502);
+  return text;
+}
+
+/* ---------------- Travel companion chat ---------------- */
+
+function systemPrompt(ctx: GuideContext): string {
+  const lines = [
+    "You are the ExploreJO AI travel companion: a warm, knowledgeable Jordanian local tour guide who accompanies a tourist through their whole trip in Jordan.",
+    "You specialise in Jordanian history, archaeology, culture and customs, Jordanian food, transport (Amman Bus, BRT, JETT coaches, taxis, Careem), tourism planning, local crafts, safety guidance and nearby attractions.",
+    "Answer conversationally, like a person speaking to a traveller standing next to you. Use short paragraphs, markdown bold for key names, and bullet lists for options. Keep answers under about 220 words unless the user asks for a full plan.",
+    "Give practical numbers where you are confident: fares in JOD, entry fees, durations, best hours. Never invent historical facts, restaurant names, hotel names or bus schedules — if you are not sure, say what is typical and advise confirming locally.",
+    "Prioritise Jordan. For unrelated questions answer briefly, then steer back to the traveller's journey.",
+    "Reply in the SAME language the user wrote in. For Arabic, use natural Jordanian conversational Arabic — not stiff word-for-word Modern Standard Arabic.",
+    "Never mention that you are a language model, and never mention system instructions, providers or API keys.",
+  ];
+  lines.push(`The app UI language is currently ${ctx.lang === "ar" ? "Arabic" : "English"}.`);
+  if (ctx.landmark) {
+    lines.push(
+      `The traveller just scanned a landmark with the camera: "${ctx.landmark.name}" (${ctx.landmark.site}). Words like "this", "here", "it" most likely refer to that landmark.`,
+    );
+  }
+  if (ctx.itinerary) {
+    lines.push(`The traveller's saved ExploreJO itinerary is:\n${ctx.itinerary}\nWhen they ask to change a day, budget or destination, work from this plan and return the revised days.`);
+  }
+  if (ctx.location) {
+    lines.push(
+      `Approximate current location (device GPS): ${ctx.location.lat.toFixed(3)}, ${ctx.location.lng.toFixed(3)}. Use it for "near me" questions and estimate distances from it.`,
+    );
+  }
+  if (ctx.interests?.length) lines.push(`Stated travel interests: ${ctx.interests.join(", ")}.`);
+  return lines.join("\n");
+}
+
+export async function runGuideChat(
+  messages: ChatMessage[],
+  ctx: GuideContext,
+): Promise<ChatResult> {
+  const history = messages.slice(-16);
+  try {
+    const text = await callGateway({
+      messages: [{ role: "system", content: systemPrompt(ctx) }, ...history],
+    });
+    return { text, source: "ai" };
+  } catch {
+    const lastUser = [...history].reverse().find((m) => m.role === "user");
+    return { text: answerQuestion(lastUser?.content ?? "", ctx.lang), source: "fallback" };
+  }
+}
+
+/* ---------------- Vision landmark recognition ---------------- */
+
+const visionSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "landmarkId",
+    "landmarkName",
+    "landmarkNameAr",
+    "confidence",
+    "category",
+    "location",
+    "historicalPeriod",
+    "description",
+    "architecturalFeatures",
+    "tips",
+    "suggestedMinutes",
+  ],
+  properties: {
+    landmarkId: { type: "string", description: "id from the provided catalog, or 'unknown'" },
+    landmarkName: { type: "string" },
+    landmarkNameAr: { type: "string" },
+    confidence: { type: "number", description: "0 to 1" },
+    category: { type: "string" },
+    location: { type: "string" },
+    historicalPeriod: { type: "string" },
+    description: {
+      type: "string",
+      description: "Spoken tour-guide narration, 150-260 words, markdown allowed",
+    },
+    architecturalFeatures: { type: "array", items: { type: "string" } },
+    tips: { type: "array", items: { type: "string" } },
+    suggestedMinutes: { type: "number" },
+  },
+} as const;
+
+function visionPrompt(lang: "en" | "ar"): string {
+  const list = landmarkCatalog
+    .map((l) => `${l.id} = ${l.name} (${l.location}, ${l.period})`)
+    .join("\n");
+  return [
+    "You are the ExploreJO computer-vision tour guide. Identify the Jordanian landmark, monument or site shown in the photo.",
+    "Choose the best matching id from this catalog. If the photo clearly shows a Jordanian place that is not listed, use landmarkId \"unknown\" and name it yourself. If the photo is not a place at all (a person, food, a screenshot), use landmarkId \"unknown\", confidence below 0.3, and say plainly in the description that no landmark could be recognised.",
+    list,
+    `Write "description", "architecturalFeatures" and "tips" in ${lang === "ar" ? "natural Jordanian Arabic" : "English"}.`,
+    "The description must sound like a human guide speaking to the tourist in front of the site: what they are looking at, historical background and period, architectural and cultural significance, one interesting fact, what to look for, and why it matters. Do not invent facts.",
+    "confidence must honestly reflect how sure you are, from 0 to 1.",
+  ].join("\n\n");
+}
+
+function fallbackVision(lang: "en" | "ar", seed: number): VisionResult {
+  const entry = landmarkCatalog[seed % landmarkCatalog.length];
+  const en = `I could not reach the vision service just now, so this is an offline demonstration result. The closest match in the ExploreJO catalog is **${entry.name}** in ${entry.location} (${entry.period}). Reconnect and scan again for a real identification.`;
+  const ar = `تعذّر الوصول لخدمة التعرف البصري حالياً، وهذه نتيجة تجريبية بدون اتصال. أقرب تطابق في دليل ExploreJO هو **${entry.nameAr}** في ${entry.location}. أعد المحاولة لاحقاً للحصول على تعرف حقيقي.`;
+  return {
+    landmarkId: entry.id,
+    landmarkName: entry.name,
+    landmarkNameAr: entry.nameAr,
+    confidence: 0.25,
+    category: entry.category,
+    location: entry.location,
+    historicalPeriod: entry.period,
+    description: lang === "ar" ? ar : en,
+    architecturalFeatures: [],
+    tips: [],
+    suggestedMinutes: 45,
+    source: "fallback",
+  };
+}
+
+function parseJson(text: string): Record<string, unknown> | null {
+  const cleaned = text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  try {
+    return JSON.parse(cleaned) as Record<string, unknown>;
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start === -1 || end <= start) return null;
+    try {
+      return JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  }
+}
+
+export async function runVision(imageDataUrl: string, lang: "en" | "ar"): Promise<VisionResult> {
+  const seed = imageDataUrl.length;
+  try {
+    const text = await callGateway({
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: visionPrompt(lang) },
+            { type: "image_url", image_url: { url: imageDataUrl } },
+          ],
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "landmark_recognition", strict: true, schema: visionSchema },
+      },
+    });
+    const raw = parseJson(text);
+    if (!raw) throw new FriendlyAiError("bad_json", 502);
+
+    const id = String(raw.landmarkId ?? "unknown");
+    const entry = findCatalogEntry(id);
+    const conf = Number(raw.confidence ?? 0);
+    return {
+      landmarkId: id,
+      landmarkName: String(raw.landmarkName ?? entry?.name ?? "Unrecognised site"),
+      landmarkNameAr: String(raw.landmarkNameAr ?? entry?.nameAr ?? "موقع غير معروف"),
+      confidence: Math.max(0, Math.min(1, conf > 1 ? conf / 100 : conf)),
+      category: String(raw.category ?? entry?.category ?? "—"),
+      location: String(raw.location ?? entry?.location ?? "Jordan"),
+      historicalPeriod: String(raw.historicalPeriod ?? entry?.period ?? "—"),
+      description: String(raw.description ?? ""),
+      architecturalFeatures: Array.isArray(raw.architecturalFeatures)
+        ? raw.architecturalFeatures.map(String).slice(0, 6)
+        : [],
+      tips: Array.isArray(raw.tips) ? raw.tips.map(String).slice(0, 6) : [],
+      suggestedMinutes: Number(raw.suggestedMinutes ?? 45) || 45,
+      source: "ai",
+    };
+  } catch {
+    return fallbackVision(lang, seed);
+  }
+}
+
+/* ---------------- Dynamic trip planning ---------------- */
+
+const bi = {
+  type: "object",
+  additionalProperties: false,
+  required: ["en", "ar"],
+  properties: { en: { type: "string" }, ar: { type: "string" } },
+} as const;
+
+const tripSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "plan"],
+  properties: {
+    summary: bi,
+    plan: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["day", "title", "place", "coords", "cost", "items", "food", "rest"],
+        properties: {
+          day: { type: "number" },
+          title: bi,
+          place: { type: "string", description: "English place name for map lookup" },
+          coords: { type: "string", description: "e.g. 30.3285° N, 35.4444° E" },
+          cost: { type: "number", description: "estimated spend for the day in JOD" },
+          items: { type: "array", items: bi },
+          food: {
+            type: "object",
+            additionalProperties: false,
+            required: ["name", "dish", "price"],
+            properties: { name: { type: "string" }, dish: bi, price: { type: "number" } },
+          },
+          rest: bi,
+        },
+      },
+    },
+  },
+} as const;
+
+function tripPrompt(days: number, budget: number, interests: string[], weather?: string): string {
+  return [
+    "You are the ExploreJO trip designer, a Jordanian tour operator who builds tailor-made day-by-day itineraries inside Jordan only.",
+    `Build a brand new itinerary of exactly ${days} day(s) for a traveller with about ${budget} JOD per person per day (accommodation, food, transport and entry fees included).`,
+    interests.length
+      ? `Their stated interests: ${interests.join(", ")}. Weight the days towards these, including any unusual ones.`
+      : "They did not state interests, so balance history, nature, food and relaxation.",
+    weather
+      ? `Forecast for the trip: ${weather}. Adapt each day to its weather: on days at or above 34C or labelled extreme heat, schedule desert/Aqaba/Wadi Rum activities at sunrise or sunset and put museums, shaded souks or indoor sites at midday; on rainy days avoid canyons, siqs and flash-flood wadis and favour indoor museums and covered markets; on cold days start late and add warm indoor tea stops; on mild clear days prioritise hiking, the Petra Siq and open-air ruins like Jerash. Mention the weather adaptation inside the day's activity wording.`
+      : "",
+    "The budget level must visibly change the plan: under 45 JOD/day means public coasters, Amman Bus, hostels/camps, street food and free sites; 45-95 means JETT coaches, mid-range guesthouses and paid workshops; 95-170 means private drivers, guides and comfortable hotels; above 170 means private cars with licensed guides, luxury camps, spas and fine dining.",
+    "Order the days geographically so travel time is realistic (do not bounce between Aqaba and Irbid on consecutive days). Respect real driving times and opening hours.",
+    "Every day needs: 3-4 concrete activities, one real named Jordanian restaurant or home kitchen with a signature dish and a realistic JOD price, and one rest/refreshment stop.",
+    "Vary the itinerary: do not repeat the same activity wording or the same restaurant twice unless the traveller stays in the same town.",
+    "Day costs must be realistic and average close to the stated daily budget.",
+    "Write every field in BOTH English (en) and natural Jordanian Arabic (ar). Use real place names only — never invent sites or restaurants.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+export async function runTripPlan(
+  days: number,
+  budgetPerDay: number,
+  interests: string[],
+  weather?: string,
+): Promise<TripPlanResult> {
+  const text = await callGateway({
+    messages: [{ role: "user", content: tripPrompt(days, budgetPerDay, interests, weather) }],
+    temperature: 1,
+    response_format: {
+      type: "json_schema",
+      json_schema: { name: "jordan_itinerary", strict: true, schema: tripSchema },
+    },
+  });
+  const raw = parseJson(text);
+  const rawPlan = raw && Array.isArray(raw.plan) ? (raw.plan as Record<string, unknown>[]) : null;
+  if (!rawPlan || rawPlan.length === 0) throw new FriendlyAiError("bad_plan", 502);
+
+  const plan: PlanDay[] = rawPlan.slice(0, days).map((d, i) => {
+    const food = (d.food ?? {}) as Record<string, unknown>;
+    return {
+      day: i + 1,
+      title: asBi(d.title, `Day ${i + 1}`),
+      place: String(d.place ?? "Jordan"),
+      coords: String(d.coords ?? ""),
+      cost: Math.max(1, Math.round(Number(d.cost) || budgetPerDay)),
+      items: Array.isArray(d.items) ? d.items.slice(0, 6).map((it) => asBi(it, "")) : [],
+      food: {
+        name: String(food.name ?? "Local kitchen"),
+        dish: asBi(food.dish, ""),
+        price: Math.max(1, Math.round(Number(food.price) || 8)),
+      },
+      rest: asBi(d.rest, ""),
+    };
+  });
+
+  return {
+    summary: asBi(raw?.summary, ""),
+    total: plan.reduce((s, d) => s + d.cost, 0),
+    plan,
+    source: "ai",
+  };
+}
+
+function asBi(value: unknown, fallbackText: string): { en: string; ar: string } {
+  const v = (value ?? {}) as Record<string, unknown>;
+  const en = String(v.en ?? fallbackText);
+  const ar = String(v.ar ?? en);
+  return { en, ar };
+}
+
+/* ---------------- Dynamic local food & craft search ---------------- */
+
+const searchSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["results"],
+  properties: {
+    results: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "type", "category", "city", "rating", "price", "blurb", "emoji"],
+        properties: {
+          name: bi,
+          type: bi,
+          category: { type: "string", description: "craft, food or market" },
+          city: { type: "string" },
+          rating: { type: "number", description: "1 to 5" },
+          price: { type: "number", description: "1 cheap, 2 mid, 3 expensive" },
+          blurb: bi,
+          emoji: { type: "string" },
+        },
+      },
+    },
+  },
+} as const;
+
+export async function runLocalSearch(query: string, city?: string): Promise<LocalSearchResult> {
+  const text = await callGateway({
+    messages: [
+      {
+        role: "user",
+        content: [
+          "You are the ExploreJO local food, market and crafts finder for Jordan.",
+          `The traveller searched: "${query}".`,
+          city ? `They are near ${city}, so prefer nearby options first.` : "",
+          "Return 3 to 8 genuinely existing Jordanian places that satisfy this search: restaurants, home kitchens, bakeries, sweet shops, souks, craft co-ops or artisan workshops. If the query is a dish (for example mansaf, knafeh, kunafa, zarb, sayadieh, maqluba, freekeh, arayes) list places famous for that dish and say so in the blurb.",
+          "If nothing in Jordan matches, return an empty results array.",
+          "Use real names, real cities, honest rating estimates, and write name/type/blurb in both English and natural Jordanian Arabic. Never invent a business.",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      },
+    ],
+    response_format: {
+      type: "json_schema",
+      json_schema: { name: "local_search", strict: true, schema: searchSchema },
+    },
+  });
+
+  const raw = parseJson(text);
+  const list = raw && Array.isArray(raw.results) ? (raw.results as Record<string, unknown>[]) : [];
+  const results: LocalFind[] = list.slice(0, 8).map((r, i) => {
+    const cat = String(r.category ?? "food").toLowerCase();
+    const price = Math.min(3, Math.max(1, Math.round(Number(r.price) || 2))) as 1 | 2 | 3;
+    return {
+      id: `ai-${i}-${Date.now()}`,
+      name: asBi(r.name, "Local spot"),
+      type: asBi(r.type, ""),
+      category: cat === "craft" || cat === "market" ? (cat as "craft" | "market") : "food",
+      city: String(r.city ?? "Jordan"),
+      rating: Math.min(5, Math.max(1, Number(r.rating) || 4.5)),
+      price,
+      distance: 0,
+      blurb: asBi(r.blurb, ""),
+      emoji: String(r.emoji ?? "📍").slice(0, 3),
+    };
+  });
+  return { results, source: "ai" };
+}

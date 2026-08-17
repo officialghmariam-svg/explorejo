@@ -32,7 +32,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import logo from "@/assets/explorejo-logo-clear.png.asset.json";
+import { Logo } from "@/components/Logo";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useApp } from "@/lib/app-state";
 
@@ -48,15 +48,6 @@ const tabs: { to: string; icon: LucideIcon; key: TabKey }[] = [
   { to: "/assistant", icon: MessageSquareText, key: "navAssistant" },
   { to: "/safety", icon: ShieldCheck, key: "navSafety" },
 ];
-
-function Logo() {
-  return (
-    <Link to="/" className="flex items-center gap-2">
-      <img src={logo.url} alt="ExploreJO" className="h-[38px] w-auto object-contain" height={38} />
-      <span className="sr-only">ExploreJO</span>
-    </Link>
-  );
-}
 
 function NotificationsSheet() {
   const { t, tr } = useApp();

@@ -289,3 +289,16 @@
   .marquee { overflow-x: auto; }
   .marquee-track { animation: none; }
 }
+
+/* Hide scrollbars everywhere (scrolling still works) */
+@layer base {
+  html,
+  body,
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}

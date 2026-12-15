@@ -1,5 +1,6 @@
 import { Check, Languages } from "lucide-react";
 
+import { LangFlag } from "@/components/LangFlag";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,13 +31,13 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
             className="h-9 gap-1 rounded-full px-2.5 text-xs font-semibold"
             aria-label={t("chooseLanguage")}
           >
-            <span aria-hidden>{current.flag}</span>
+            <LangFlag code={current.code} />
             <span className="uppercase">{current.code}</span>
           </Button>
         ) : (
           <Button variant="outline" size="sm" className="gap-2 rounded-full">
             <Languages className="size-4" />
-            <span aria-hidden>{current.flag}</span>
+            <LangFlag code={current.code} />
             {current.label}
           </Button>
         )}
@@ -46,11 +47,9 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         <DropdownMenuSeparator />
         {LANGUAGES.map((l) => (
           <DropdownMenuItem key={l.code} onSelect={() => setLang(l.code)} className="gap-2">
-            <span aria-hidden className="text-base">
-              {l.flag}
-            </span>
-            <span className="flex-1" dir={l.dir}>
-              {l.label}
+            <LangFlag code={l.code} />
+            <span className="flex-1 text-start">
+              <bdi>{l.label}</bdi>
             </span>
             {l.code === uiLang && <Check className="size-4 text-primary" />}
           </DropdownMenuItem>

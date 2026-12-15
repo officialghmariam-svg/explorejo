@@ -14,9 +14,10 @@ export function withJordan(query: string): string {
 
 /** Opens a place search — used for attractions, hotels, restaurants and rest stops. */
 export function mapsSearchUrl(query: string, coords?: string | null): string {
-  const parsed = coords ? parseCoords(coords) : null;
-  const params = new URLSearchParams({ api: "1", query: withJordan(query) });
-  if (parsed) params.set("query", `${parsed.lat},${parsed.lng}`);
+  // Searching by name lands on the real business/site pin; AI-estimated
+  // coordinates are only used when there is no name to search for.
+  const parsed = !clean(query) && coords ? parseCoords(coords) : null;
+  const params = new URLSearchParams({ api: "1", query: parsed ? `${parsed.lat},${parsed.lng}` : withJordan(query) });
   return `${BASE}/search/?${params.toString()}`;
 }
 

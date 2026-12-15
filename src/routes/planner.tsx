@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { MapsLink } from "@/components/MapsLink";
 import { MapPreview } from "@/components/MapPreview";
 import { HotelCard } from "@/components/HotelCard";
+import { PlaceMapButton, useVerifiedPlace, VerifiedNote } from "@/components/VerifiedPlace";
 import { TripRoute } from "@/components/TripRoute";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,39 @@ const icons: Record<string, LucideIcon> = {
   UtensilsCrossed,
   Trees,
 };
+
+
+function FoodStop({
+  food,
+  rest,
+  place,
+}: {
+  food: { name: string; dish: { en: string; ar: string }; price: number; area?: string };
+  rest: { en: string; ar: string };
+  place: string;
+}) {
+  const { t, tr } = useApp();
+  const check = useVerifiedPlace(food.name, food.area || place);
+  return (
+    <div className="space-y-1.5 rounded-xl border border-border bg-secondary/40 p-3 text-xs">
+      <p className="font-semibold">
+        🍽️ {t("eatHere")}: {check.place?.name ?? food.name}
+      </p>
+      <p className="text-muted-foreground">
+        {tr(food.dish)} · ~{food.price} {t("jod")}
+        {food.area ? ` · ${food.area}` : ""}
+      </p>
+      <VerifiedNote status={check.status} place={check.place} />
+      <p className="text-muted-foreground">
+        ☕ {t("restStop")}: {tr(rest)}
+      </p>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <PlaceMapButton href={check.mapsUrl} label={t("viewOnMaps")} />
+        <MapsLink query={`${tr(rest)} ${place}`} label={t("restStop")} variant="ghost" size="sm" />
+      </div>
+    </div>
+  );
+}
 
 function Planner() {
   const { t, tr, lang, saveItinerary, savedItineraries, setActiveItinerary } = useApp();
@@ -287,23 +321,9 @@ function Planner() {
                   </li>
                 ))}
               </ul>
-              <div className="space-y-1.5 rounded-xl border border-border bg-secondary/40 p-3 text-xs">
-                <p className="font-semibold">
-                  🍽️ {t("eatHere")}: {d.food.name}
-                </p>
-                <p className="text-muted-foreground">
-                  {tr(d.food.dish)} · ~{d.food.price} {t("jod")}
-                </p>
-                <p className="text-muted-foreground">
-                  ☕ {t("restStop")}: {tr(d.rest)}
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <MapsLink query={d.food.name} size="sm" />
-                  <MapsLink query={`${tr(d.rest)} ${d.place}`} label={t("restStop")} variant="ghost" size="sm" />
-                </div>
-              </div>
+              <FoodStop food={d.food} rest={d.rest} place={d.place} />
               <MapPreview place={d.place} coords={d.coords} />
-              <HotelCard place={d.place} tier={tierFor(result.budgetPerDay)} seed={idx} />
+              <HotelCard place={d.place} tier={tierFor(result.budgetPerDay)} seed={idx} hotel={d.hotel} />
               <div className="flex flex-wrap gap-2">
                 <MapsLink query={d.place} coords={d.coords} variant="default" size="sm" />
                 <MapsLink query={d.place} coords={d.coords} directions size="sm" />

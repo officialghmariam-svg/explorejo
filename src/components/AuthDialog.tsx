@@ -15,8 +15,16 @@ import { Input } from "@/components/ui/input";
 import { useApp } from "@/lib/app-state";
 import { authErrorMessage } from "@/lib/firebase";
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+      <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.07-1.1-.16-1.6H12z" />
+    </svg>
+  );
+}
+
 export function AuthDialog({ children }: { children: ReactNode }) {
-  const { t, tr, login, signup, continueAsGuest } = useApp();
+  const { t, tr, login, signup, loginWithGoogle, cloudEnabled, continueAsGuest } = useApp();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
@@ -105,6 +113,37 @@ export function AuthDialog({ children }: { children: ReactNode }) {
             {mode === "login" ? t("login") : t("signup")}
           </Button>
         </form>
+
+        {cloudEnabled && (
+          <>
+            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              {tr({ en: "or", ar: "أو" })}
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              className="w-full rounded-full"
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await loginWithGoogle();
+                  setOpen(false);
+                  toast.success(t("welcomeBack"));
+                } catch (err) {
+                  toast.error(tr(authErrorMessage(err)));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <GoogleIcon />
+              {tr({ en: "Continue with Google", ar: "الدخول بحساب Google" })}
+            </Button>
+          </>
+        )}
 
         <Button
           variant="ghost"

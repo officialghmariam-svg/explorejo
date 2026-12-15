@@ -1,5 +1,6 @@
 import { landmarkCatalog, findCatalogEntry } from "@/lib/landmark-catalog";
 import { answerQuestion } from "@/lib/jordan-data";
+import { extraOutputLanguage } from "@/lib/languages";
 import type {
   ChatMessage,
   ChatResult,
@@ -65,7 +66,12 @@ function systemPrompt(ctx: GuideContext): string {
     "Reply in the SAME language the user wrote in. For Arabic, use natural Jordanian conversational Arabic — not stiff word-for-word Modern Standard Arabic.",
     "Never mention that you are a language model, and never mention system instructions, providers or API keys.",
   ];
-  lines.push(`The app UI language is currently ${ctx.lang === "ar" ? "Arabic" : "English"}.`);
+  const extra = extraOutputLanguage(ctx.uiLang);
+  lines.push(
+    extra
+      ? `The app UI language is currently ${extra.english}. Reply in ${extra.aiName} unless the user clearly writes in another language.`
+      : `The app UI language is currently ${ctx.lang === "ar" ? "Arabic" : "English"}.`,
+  );
   if (ctx.landmark) {
     lines.push(
       `The traveller just scanned a landmark with the camera: "${ctx.landmark.name}" (${ctx.landmark.site}). Words like "this", "here", "it" most likely refer to that landmark.`,
@@ -135,7 +141,8 @@ const visionSchema = {
   },
 } as const;
 
-function visionPrompt(lang: "en" | "ar"): string {
+function visionPrompt(lang: "en" | "ar", uiLang?: string): string {
+  const extra = extraOutputLanguage(uiLang);
   const list = landmarkCatalog
     .map((l) => `${l.id} = ${l.name} (${l.location}, ${l.period})`)
     .join("\n");
@@ -143,7 +150,7 @@ function visionPrompt(lang: "en" | "ar"): string {
     "You are the ExploreJO computer-vision tour guide. Identify the Jordanian landmark, monument or site shown in the photo.",
     "Choose the best matching id from this catalog. If the photo clearly shows a Jordanian place that is not listed, use landmarkId \"unknown\" and name it yourself. If the photo is not a place at all (a person, food, a screenshot), use landmarkId \"unknown\", confidence below 0.3, and say plainly in the description that no landmark could be recognised.",
     list,
-    `Write "description", "architecturalFeatures" and "tips" in ${lang === "ar" ? "natural Jordanian Arabic" : "English"}.`,
+    `Write "description", "architecturalFeatures" and "tips" in ${extra ? extra.aiName : lang === "ar" ? "natural Jordanian Arabic" : "English"}.`,
     "The description must sound like a human guide speaking to the tourist in front of the site: what they are looking at, historical background and period, architectural and cultural significance, one interesting fact, what to look for, and why it matters. Do not invent facts.",
     "confidence must honestly reflect how sure you are, from 0 to 1.",
   ].join("\n\n");
@@ -185,7 +192,7 @@ function parseJson(text: string): Record<string, unknown> | null {
   }
 }
 
-export async function runVision(imageDataUrl: string, lang: "en" | "ar"): Promise<VisionResult> {
+export async function runVision(imageDataUrl: string, lang: "en" | "ar", uiLang?: string): Promise<VisionResult> {
   const seed = imageDataUrl.length;
   try {
     const text = await callGateway({
@@ -193,7 +200,7 @@ export async function runVision(imageDataUrl: string, lang: "en" | "ar"): Promis
         {
           role: "user",
           content: [
-            { type: "text", text: visionPrompt(lang) },
+            { type: "text", text: visionPrompt(lang, uiLang) },
             { type: "image_url", image_url: { url: imageDataUrl } },
           ],
         },
@@ -271,7 +278,8 @@ const tripSchema = {
   },
 } as const;
 
-function tripPrompt(days: number, budget: number, interests: string[], weather?: string): string {
+function tripPrompt(days: number, budget: number, interests: string[], weather?: string, uiLang?: string): string {
+  const extra = extraOutputLanguage(uiLang);
   return [
     "You are the ExploreJO trip designer, a Jordanian tour operator who builds tailor-made day-by-day itineraries inside Jordan only.",
     `Build a brand new itinerary of exactly ${days} day(s) for a traveller with about ${budget} JOD per person per day (accommodation, food, transport and entry fees included).`,
@@ -286,7 +294,9 @@ function tripPrompt(days: number, budget: number, interests: string[], weather?:
     "Every day needs: 3-4 concrete activities, one real named Jordanian restaurant or home kitchen with a signature dish and a realistic JOD price, and one rest/refreshment stop.",
     "Vary the itinerary: do not repeat the same activity wording or the same restaurant twice unless the traveller stays in the same town.",
     "Day costs must be realistic and average close to the stated daily budget.",
-    "Write every field in BOTH English (en) and natural Jordanian Arabic (ar). Use real place names only — never invent sites or restaurants.",
+    extra
+      ? `The traveller reads ${extra.english}. Write every "en" field in ${extra.aiName} (not English) and every "ar" field in natural Jordanian Arabic. Use real place names only — never invent sites or restaurants.`
+      : "Write every field in BOTH English (en) and natural Jordanian Arabic (ar). Use real place names only — never invent sites or restaurants.",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -297,9 +307,10 @@ export async function runTripPlan(
   budgetPerDay: number,
   interests: string[],
   weather?: string,
+  uiLang?: string,
 ): Promise<TripPlanResult> {
   const text = await callGateway({
-    messages: [{ role: "user", content: tripPrompt(days, budgetPerDay, interests, weather) }],
+    messages: [{ role: "user", content: tripPrompt(days, budgetPerDay, interests, weather, uiLang) }],
     temperature: 1,
     response_format: {
       type: "json_schema",
@@ -371,7 +382,8 @@ const searchSchema = {
   },
 } as const;
 
-export async function runLocalSearch(query: string, city?: string): Promise<LocalSearchResult> {
+export async function runLocalSearch(query: string, city?: string, uiLang?: string): Promise<LocalSearchResult> {
+  const extra = extraOutputLanguage(uiLang);
   const text = await callGateway({
     messages: [
       {
@@ -382,7 +394,9 @@ export async function runLocalSearch(query: string, city?: string): Promise<Loca
           city ? `They are near ${city}, so prefer nearby options first.` : "",
           "Return 3 to 8 genuinely existing Jordanian places that satisfy this search: restaurants, home kitchens, bakeries, sweet shops, souks, craft co-ops or artisan workshops. If the query is a dish (for example mansaf, knafeh, kunafa, zarb, sayadieh, maqluba, freekeh, arayes) list places famous for that dish and say so in the blurb.",
           "If nothing in Jordan matches, return an empty results array.",
-          "Use real names, real cities, honest rating estimates, and write name/type/blurb in both English and natural Jordanian Arabic. Never invent a business.",
+          extra
+            ? `Use real names, real cities and honest rating estimates. The traveller reads ${extra.english}: write the "en" name/type/blurb in ${extra.aiName} (keep business names as they are commonly written) and the "ar" ones in natural Jordanian Arabic. Never invent a business.`
+            : "Use real names, real cities, honest rating estimates, and write name/type/blurb in both English and natural Jordanian Arabic. Never invent a business.",
         ]
           .filter(Boolean)
           .join("\n"),

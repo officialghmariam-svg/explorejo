@@ -1,6 +1,7 @@
 import { planTrip } from "@/lib/ai.functions";
 import type { Itinerary } from "@/lib/app-state";
 import { composeItinerary } from "@/lib/itinerary-engine";
+import { getActiveUiLang } from "@/lib/languages";
 
 export type PlanOutcome = { itinerary: Itinerary; source: "ai" | "fallback" };
 
@@ -17,7 +18,7 @@ export async function buildItinerary(
   const seed = Date.now() + Math.floor(Math.random() * 1_000_000);
   const dates = { startDate: opts?.startDate, endDate: opts?.endDate };
   try {
-    const res = await planTrip({ data: { days, budgetPerDay, interests, weather: opts?.weather } });
+    const res = await planTrip({ data: { days, budgetPerDay, interests, weather: opts?.weather, uiLang: getActiveUiLang() } });
     if (!res.plan.length) throw new Error("empty");
     return {
       source: "ai",

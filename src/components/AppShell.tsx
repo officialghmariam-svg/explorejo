@@ -20,6 +20,7 @@ import { useState, type ReactNode } from "react";
 
 import { AppSidebar, SidebarNav, sidebarGroups } from "@/components/AppSidebar";
 import { AuthDialog } from "@/components/AuthDialog";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ChatWidget } from "@/components/ChatWidget";
 import { ProfileSheet } from "@/components/ProfileSheet";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -151,7 +152,7 @@ function ProfileButton() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { t, tr, lang, toggleLang, theme, toggleTheme } = useApp();
+  const { t, tr, dir, theme, toggleTheme } = useApp();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -179,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Menu className="size-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side={lang === "ar" ? "right" : "left"} className="w-[80%] max-w-[280px] overflow-y-auto">
+              <SheetContent side={dir === "rtl" ? "right" : "left"} className="w-[80%] max-w-[280px] overflow-y-auto">
                 <SheetHeader>
                   <SheetTitle>ExploreJO</SheetTitle>
                   <SheetDescription>{tr({ en: "Navigation", ar: "التنقل" })}</SheetDescription>
@@ -205,14 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
 
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-full px-3 text-xs font-semibold"
-              onClick={toggleLang}
-            >
-              {lang === "en" ? "ع" : "EN"}
-            </Button>
+            <LanguageSwitcher compact />
             <Button
               variant="ghost"
               size="icon"

@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/ai-types";
+import { getActiveUiLang, langDef } from "@/lib/languages";
 
 /** Browser SpeechSynthesis wrapper with reliable Arabic voice selection. */
 export function ttsSupported(): boolean {
@@ -98,10 +99,23 @@ export async function speak(text: string, uiLang: Lang, handlers: SpeakHandlers 
   const clean = stripMarkdown(text);
   const lang = detectLang(clean, uiLang);
   const voices = await loadVoices();
-  const voice = pickVoice(lang, voices);
-  if (lang === "ar" && !voice) handlers.onMissingVoice?.("ar");
+  let voice = pickVoice(lang, voices);
+  let bcp = lang === "ar" ? (voice?.lang && ARABIC.test(clean) ? voice.lang : "ar-JO") : "en-US";
 
-  const bcp = lang === "ar" ? (voice?.lang && ARABIC.test(clean) ? voice.lang : "ar-JO") : "en-US";
+  // One of the extra UI languages: speak with that language's voice. Urdu and
+  // Persian use Arabic script, so they must not fall through to the Arabic voice.
+  const active = getActiveUiLang();
+  if (active !== "en" && active !== "ar") {
+    const def = langDef(active);
+    if (def.dir === "rtl" || lang !== "ar") {
+      const want = def.locale.toLowerCase();
+      const norm = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace("_", "-");
+      voice = voices.find((v) => norm(v) === want) ?? voices.find((v) => norm(v).startsWith(want.slice(0, 2)));
+      bcp = def.locale;
+    }
+  } else if (lang === "ar" && !voice) {
+    handlers.onMissingVoice?.("ar");
+  }
   const pieces = chunk(clean);
   let offset = 0;
 

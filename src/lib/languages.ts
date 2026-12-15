@@ -81,3 +81,23 @@ export function langDef(code: LangCode): LanguageDef {
 export function isLangCode(value: unknown): value is LangCode {
   return typeof value === "string" && byCode.has(value as LangCode);
 }
+
+/**
+ * The active UI language, mirrored here by the app state so services (speech,
+ * AI calls) can follow it without threading it through every call site.
+ */
+let activeUiLang: LangCode = "en";
+
+export function setActiveUiLang(code: LangCode): void {
+  activeUiLang = code;
+}
+
+export function getActiveUiLang(): LangCode {
+  return activeUiLang;
+}
+
+/** Language the AI should write in, or null for the built-in English/Arabic pair. */
+export function extraOutputLanguage(code: unknown): LanguageDef | null {
+  if (!isLangCode(code) || code === "en" || code === "ar") return null;
+  return langDef(code);
+}

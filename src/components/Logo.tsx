@@ -22,12 +22,12 @@ export function Logo({ className, imgClassName, asLink = true }: LogoProps) {
       <img
         src={logoLight}
         alt="ExploreJO"
-        className={cn("h-[38px] w-auto object-contain dark:hidden", imgClassName)}
+        className={cn("h-[30px] w-auto object-contain dark:hidden", imgClassName)}
       />
       <img
         src={logoDark}
         alt="ExploreJO"
-        className={cn("hidden h-[38px] w-auto object-contain dark:block", imgClassName)}
+        className={cn("hidden h-[30px] w-auto object-contain dark:block", imgClassName)}
       />
     </>
   );

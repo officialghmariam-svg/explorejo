@@ -24,22 +24,39 @@ class FriendlyAiError extends Error {
   }
 }
 
-function apiKey(): string | undefined {
-  return process.env["LOVABLE_API_KEY"];
+/**
+ * AI provider:
+ *  - LOVABLE_API_KEY → Lovable AI Gateway (used on Lovable, or anywhere the key is set).
+ *  - otherwise GEMINI_API_KEY → Google's Gemini API directly (OpenAI-compatible endpoint),
+ *    e.g. when the site runs on Vercel with a key from Google AI Studio.
+ */
+const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const GEMINI_MODEL = process.env["GEMINI_MODEL"] || "gemini-2.5-flash";
+
+function provider(): { url: string; headers: Record<string, string>; model: string } | null {
+  const lovable = process.env["LOVABLE_API_KEY"];
+  if (lovable) {
+    return {
+      url: GATEWAY,
+      headers: { "Lovable-API-Key": lovable, "X-Lovable-AIG-SDK": "fetch" },
+      model: MODEL,
+    };
+  }
+  const gemini = process.env["GEMINI_API_KEY"];
+  if (gemini) {
+    return { url: GEMINI_ENDPOINT, headers: { Authorization: `Bearer ${gemini}` }, model: GEMINI_MODEL };
+  }
+  return null;
 }
 
 async function callGateway(body: Record<string, unknown>): Promise<string> {
-  const key = apiKey();
-  if (!key) throw new FriendlyAiError("AI provider not configured", 503);
+  const p = provider();
+  if (!p) throw new FriendlyAiError("AI provider not configured", 503);
 
-  const res = await fetch(GATEWAY, {
+  const res = await fetch(p.url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Lovable-API-Key": key,
-      "X-Lovable-AIG-SDK": "fetch",
-    },
-    body: JSON.stringify({ model: MODEL, ...body }),
+    headers: { "Content-Type": "application/json", ...p.headers },
+    body: JSON.stringify({ model: p.model, ...body }),
   });
 
   if (res.status === 429) throw new FriendlyAiError("rate_limited", 429);

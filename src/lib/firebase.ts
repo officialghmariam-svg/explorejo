@@ -1,0 +1,120 @@
+import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  type Auth,
+  type User as FirebaseUser,
+} from "firebase/auth";
+import { doc, getDoc, getFirestore, setDoc, type Firestore } from "firebase/firestore";
+
+/**
+ * Firebase web config comes from VITE_FIREBASE_* environment variables
+ * (set them in .env.local for local dev and in Vercel → Settings → Environment Variables).
+ * These values are public by design; the data is protected by firestore.rules.
+ */
+const config = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+};
+
+/** True when the Firebase config is present. Without it the app keeps data on this device only. */
+export const firebaseEnabled = Boolean(config.apiKey && config.projectId && config.appId);
+
+let app: FirebaseApp | null = null;
+function firebaseApp(): FirebaseApp {
+  if (!firebaseEnabled) throw new Error("firebase_not_configured");
+  if (!app) app = getApps().length ? getApp() : initializeApp(config);
+  return app;
+}
+
+export function auth(): Auth {
+  return getAuth(firebaseApp());
+}
+
+function db(): Firestore {
+  return getFirestore(firebaseApp());
+}
+
+export type CloudUser = { uid: string; name: string; email: string };
+
+function toCloudUser(u: FirebaseUser): CloudUser {
+  return {
+    uid: u.uid,
+    name: u.displayName || u.email?.split("@")[0] || "Explorer",
+    email: u.email ?? "",
+  };
+}
+
+export function watchAuth(cb: (u: CloudUser | null) => void): () => void {
+  return onAuthStateChanged(auth(), (u) => cb(u ? toCloudUser(u) : null));
+}
+
+export async function cloudLogin(email: string, password: string): Promise<CloudUser> {
+  const cred = await signInWithEmailAndPassword(auth(), email, password);
+  return toCloudUser(cred.user);
+}
+
+export async function cloudSignup(name: string, email: string, password: string): Promise<CloudUser> {
+  const cred = await createUserWithEmailAndPassword(auth(), email, password);
+  if (name) await updateProfile(cred.user, { displayName: name });
+  return { ...toCloudUser(cred.user), name: name || toCloudUser(cred.user).name };
+}
+
+export async function cloudLogout(): Promise<void> {
+  await signOut(auth());
+}
+
+/** Friendly message key for a Firebase auth error code. */
+export function authErrorMessage(err: unknown): { en: string; ar: string } {
+  const code = (err as { code?: string })?.code ?? "";
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return { en: "Wrong email or password.", ar: "الإيميل أو كلمة السر غلط." };
+    case "auth/email-already-in-use":
+      return { en: "This email already has an account. Log in instead.", ar: "هاد الإيميل إله حساب، سجّل دخول." };
+    case "auth/weak-password":
+      return { en: "Password must be at least 6 characters.", ar: "كلمة السر لازم تكون 6 أحرف على الأقل." };
+    case "auth/invalid-email":
+      return { en: "Please enter a valid email.", ar: "اكتب إيميل صحيح." };
+    case "auth/too-many-requests":
+      return { en: "Too many tries. Please wait a bit.", ar: "محاولات كثير، استنى شوي وجرب." };
+    case "auth/network-request-failed":
+      return { en: "No internet connection.", ar: "ما في اتصال بالإنترنت." };
+    default:
+      return { en: "Something went wrong. Please try again.", ar: "صار خطأ، جرب مرة ثانية." };
+  }
+}
+
+/* ---------------- User data in Firestore ---------------- */
+/*
+ * Layout (one small document per kind, so no single document gets near the 1 MB limit):
+ *   users/{uid}/data/prefs   → { lang, theme }
+ *   users/{uid}/data/trips   → { savedItineraries, activeItinerary }
+ *   users/{uid}/data/scans   → { scans }
+ *   users/{uid}/data/chats   → { chatSessions }
+ */
+export type CloudPart = "prefs" | "trips" | "scans" | "chats";
+
+/** Firestore rejects `undefined`; a JSON round-trip drops those fields. */
+function clean<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v)) as T;
+}
+
+export async function loadPart<T extends Record<string, unknown>>(uid: string, part: CloudPart): Promise<T | null> {
+  const snap = await getDoc(doc(db(), "users", uid, "data", part));
+  return snap.exists() ? (snap.data() as T) : null;
+}
+
+export async function savePart(uid: string, part: CloudPart, data: Record<string, unknown>): Promise<void> {
+  await setDoc(doc(db(), "users", uid, "data", part), { ...clean(data), updatedAt: Date.now() });
+}

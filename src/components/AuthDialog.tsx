@@ -1,4 +1,4 @@
-import { LogIn, UserPlus } from "lucide-react";
+import { Loader2, LogIn, UserPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -13,24 +13,33 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/lib/app-state";
+import { authErrorMessage } from "@/lib/firebase";
 
 export function AuthDialog({ children }: { children: ReactNode }) {
-  const { t, login, signup, continueAsGuest } = useApp();
+  const { t, tr, login, signup, continueAsGuest } = useApp();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const valid = /.+@.+\..+/.test(email.trim()) && password.length >= 6 && (mode === "login" || name.trim().length > 1);
 
-  const submit = () => {
-    if (!valid) return;
-    if (mode === "login") login(email.trim(), password);
-    else signup(name.trim(), email.trim(), password);
-    setOpen(false);
-    setPassword("");
-    toast.success(t("welcomeBack"));
+  const submit = async () => {
+    if (!valid || busy) return;
+    setBusy(true);
+    try {
+      if (mode === "login") await login(email.trim(), password);
+      else await signup(name.trim(), email.trim(), password);
+      setOpen(false);
+      setPassword("");
+      toast.success(t("welcomeBack"));
+    } catch (err) {
+      toast.error(tr(authErrorMessage(err)));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -60,7 +69,7 @@ export function AuthDialog({ children }: { children: ReactNode }) {
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            submit();
+            void submit();
           }}
         >
           {mode === "signup" && (
@@ -85,8 +94,14 @@ export function AuthDialog({ children }: { children: ReactNode }) {
             placeholder={t("password")}
             className="h-11 rounded-xl"
           />
-          <Button type="submit" disabled={!valid} className="w-full rounded-full">
-            {mode === "login" ? <LogIn className="size-4" /> : <UserPlus className="size-4" />}
+          <Button type="submit" disabled={!valid || busy} className="w-full rounded-full">
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : mode === "login" ? (
+              <LogIn className="size-4" />
+            ) : (
+              <UserPlus className="size-4" />
+            )}
             {mode === "login" ? t("login") : t("signup")}
           </Button>
         </form>

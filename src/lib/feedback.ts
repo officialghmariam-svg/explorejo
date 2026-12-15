@@ -1,3 +1,6 @@
+import { cloudAdd, cloudRemove, cloudRows, reviewsInCloud } from "@/lib/review-store";
+import { latestReviews } from "@/lib/reviews";
+
 /**
  * Traveler Feedback & Reviews store (ADDITIVE — separate from src/lib/reviews.ts).
  *
@@ -22,6 +25,7 @@ export type GeneralFeedback = {
   isAnonymous: boolean;
   createdAt: number;
   isDemo?: boolean;
+  userId?: string;
 };
 
 export type PlaceReview = {
@@ -37,6 +41,7 @@ export type PlaceReview = {
   author?: string | null;
   createdAt: number;
   isDemo?: boolean;
+  userId?: string;
 };
 
 const GENERAL_KEY = "explorejo-traveler-feedback-v1";
@@ -123,48 +128,111 @@ export const demoGeneralFeedback: GeneralFeedback[] = [
 /* ------------------------------- general ------------------------------ */
 
 export function listGeneralFeedback(): GeneralFeedback[] {
-  return read<GeneralFeedback>(GENERAL_KEY).sort((a, b) => b.createdAt - a.createdAt);
+  const list = reviewsInCloud ? [...cloudRows<GeneralFeedback>("feedback")] : read<GeneralFeedback>(GENERAL_KEY);
+  return list.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export function addGeneralFeedback(
-  input: Omit<GeneralFeedback, "id" | "createdAt">,
-): GeneralFeedback {
+/** Throws LoginRequiredError when feedback is in the cloud and nobody is signed in. */
+export async function addGeneralFeedback(
+  input: Omit<GeneralFeedback, "id" | "createdAt" | "userId">,
+): Promise<GeneralFeedback> {
+  if (reviewsInCloud) return cloudAdd("feedback", input);
   const entry: GeneralFeedback = { ...input, id: uid("fb"), createdAt: Date.now() };
   write(GENERAL_KEY, [entry, ...read<GeneralFeedback>(GENERAL_KEY)]);
   return entry;
 }
 
+/** All real reviews with written text — general feedback, place reviews and venue reviews — as story cards. */
+export function realStories(): GeneralFeedback[] {
+  const general = listGeneralFeedback().filter((f) => f.review.trim());
+  const places: GeneralFeedback[] = allPlaceReviews()
+    .filter((r) => r.review.trim())
+    .map((r) => ({
+      id: r.id,
+      rating: r.rating,
+      visitedPlaces: [r.placeName],
+      travelInterests: [],
+      helpedWith: [],
+      mostUsefulFeature: null,
+      review: r.review,
+      improvementSuggestion: "",
+      recommendationScore: null,
+      country: r.country,
+      isAnonymous: r.isAnonymous,
+      createdAt: r.createdAt,
+    }));
+  const venues: GeneralFeedback[] = latestReviews(500)
+    .filter((r) => r.text.trim())
+    .map((r) => ({
+      id: r.id,
+      rating: r.stars,
+      visitedPlaces: [r.venueName],
+      travelInterests: [],
+      helpedWith: [],
+      mostUsefulFeature: null,
+      review: r.text,
+      improvementSuggestion: "",
+      recommendationScore: null,
+      country: null,
+      isAnonymous: false,
+      createdAt: r.at,
+    }));
+  return [...general, ...places, ...venues].sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+}
+
 /** Real submissions first; demo entries only pad an empty prototype. */
 export function storiesForCarousel(): GeneralFeedback[] {
-  const real = listGeneralFeedback();
+  const real = realStories();
   return real.length ? real : demoGeneralFeedback;
 }
 
 export function featuredStory(): GeneralFeedback | null {
-  const real = listGeneralFeedback().filter((f) => f.review.trim().length > 40);
-  const pool = real.length ? real : demoGeneralFeedback;
+  const real = realStories();
+  const long = real.filter((f) => f.review.trim().length > 40 && f.rating >= 4);
+  const pool = long.length ? long : real.length ? real : demoGeneralFeedback;
   if (!pool.length) return null;
   return [...pool].sort((a, b) => b.rating - a.rating || b.review.length - a.review.length)[0];
 }
 
 /* ------------------------------- places ------------------------------- */
 
+function allPlaceReviews(): PlaceReview[] {
+  return reviewsInCloud ? [...cloudRows<PlaceReview>("placeReviews")] : read<PlaceReview>(PLACE_KEY);
+}
+
 export function listPlaceReviews(placeId: string): PlaceReview[] {
-  return read<PlaceReview>(PLACE_KEY)
+  return allPlaceReviews()
     .filter((r) => r.placeId === placeId)
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export function addPlaceReview(input: Omit<PlaceReview, "id" | "createdAt">): PlaceReview {
+/** Throws LoginRequiredError when reviews are in the cloud and nobody is signed in. */
+export async function addPlaceReview(
+  input: Omit<PlaceReview, "id" | "createdAt" | "userId">,
+): Promise<PlaceReview> {
+  if (reviewsInCloud) return cloudAdd("placeReviews", input);
   const entry: PlaceReview = { ...input, id: uid("pr"), createdAt: Date.now() };
   write(PLACE_KEY, [entry, ...read<PlaceReview>(PLACE_KEY)]);
   return entry;
 }
 
-export function removePlaceReview(id: string) {
+export async function removePlaceReview(id: string): Promise<void> {
+  if (reviewsInCloud) return cloudRemove("placeReviews", id);
   write(
     PLACE_KEY,
     read<PlaceReview>(PLACE_KEY).filter((r) => r.id !== id),
+  );
+}
+
+/** How many reviews/feedback entries this user has written (cloud: by uid; local: all on this device). */
+export function myReviewCount(userId: string | undefined): number {
+  if (!reviewsInCloud) return latestReviews(1).length + listGeneralFeedback().length + allPlaceReviews().length;
+  if (!userId) return 0;
+  const mine = (r: { userId?: string }) => r.userId === userId;
+  return (
+    latestReviews(500).filter(mine).length +
+    listGeneralFeedback().filter(mine).length +
+    allPlaceReviews().filter(mine).length
   );
 }
 

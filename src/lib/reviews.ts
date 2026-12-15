@@ -1,7 +1,10 @@
 /**
- * Local-first review store. Reviews are persisted in localStorage so ratings a
- * traveller leaves survive reloads without needing an account.
+ * Venue review store. With Firebase configured, reviews are public and live in the
+ * Firestore "reviews" collection (see review-store.ts); otherwise they stay in
+ * localStorage on this device.
  */
+import { cloudAdd, cloudRemove, cloudRows, reviewsInCloud } from "@/lib/review-store";
+
 export type Review = {
   id: string;
   venueId: string;
@@ -10,12 +13,17 @@ export type Review = {
   stars: 1 | 2 | 3 | 4 | 5;
   text: string;
   at: number;
+  /** Firebase uid of the author (cloud reviews only). */
+  userId?: string;
 };
 
 const KEY = "explorejo-reviews-v1";
 
 function readAll(): Review[] {
   if (typeof window === "undefined") return [];
+  if (reviewsInCloud) {
+    return cloudRows<Review & { createdAt: number }>("reviews").map((r) => ({ ...r, at: r.createdAt }));
+  }
   try {
     const raw = window.localStorage.getItem(KEY);
     const parsed = raw ? (JSON.parse(raw) as Review[]) : [];
@@ -39,13 +47,19 @@ export function reviewsFor(venueId: string): Review[] {
     .sort((a, b) => b.at - a.at);
 }
 
-export function addReview(input: Omit<Review, "id" | "at">): Review {
+/** Throws LoginRequiredError when reviews are in the cloud and nobody is signed in. */
+export async function addReview(input: Omit<Review, "id" | "at" | "userId">): Promise<Review> {
+  if (reviewsInCloud) {
+    const row = await cloudAdd("reviews", input);
+    return { ...row, at: row.createdAt };
+  }
   const review: Review = { ...input, id: `rv-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now() };
   writeAll([review, ...readAll()]);
   return review;
 }
 
-export function removeReview(id: string) {
+export async function removeReview(id: string): Promise<void> {
+  if (reviewsInCloud) return cloudRemove("reviews", id);
   writeAll(readAll().filter((r) => r.id !== id));
 }
 

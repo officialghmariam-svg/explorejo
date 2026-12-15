@@ -1,11 +1,13 @@
 import { MessageSquarePlus, Star, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/lib/app-state";
 import { addReview, averageStars, removeReview, reviewsFor, type Review } from "@/lib/reviews";
+import { reviewErrorMessage, reviewsInCloud, useReviewStore } from "@/lib/review-store";
 import { playSfx } from "@/lib/sfx";
 
 /** Interactive 1–5 star picker with hover preview and click feedback. */
@@ -80,7 +82,12 @@ export function ReviewSection({
   const [composing, setComposing] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const live = useReviewStore("reviews");
   const refresh = useCallback(() => setList(reviewsFor(venueId)), [venueId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh, live]);
 
   useEffect(() => {
     refresh();
@@ -93,15 +100,20 @@ export function ReviewSection({
     if (user?.name && !user.guest) setAuthor(user.name);
   }, [user]);
 
-  const submit = () => {
+  const submit = async () => {
     if (!text.trim()) return;
-    addReview({
-      venueId,
-      venueName,
-      author: author.trim() || (lang === "en" ? "Traveller" : "مسافر"),
-      stars,
-      text: text.trim(),
-    });
+    try {
+      await addReview({
+        venueId,
+        venueName,
+        author: author.trim() || (lang === "en" ? "Traveller" : "مسافر"),
+        stars,
+        text: text.trim(),
+      });
+    } catch (err) {
+      toast.error(reviewErrorMessage(err)[lang]);
+      return;
+    }
     playSfx("success");
     setText("");
     setSaved(true);
@@ -162,7 +174,7 @@ export function ReviewSection({
             <Button size="sm" variant="ghost" className="text-xs" onClick={() => setComposing(false)}>
               {t("cancel")}
             </Button>
-            <Button size="sm" className="rounded-full text-xs" disabled={!text.trim()} onClick={submit}>
+            <Button size="sm" className="rounded-full text-xs" disabled={!text.trim()} onClick={() => void submit()}>
               {t("postReview")}
             </Button>
           </div>
@@ -179,17 +191,19 @@ export function ReviewSection({
               </div>
               <div className="flex items-center gap-1">
                 <span className="text-[10px] text-muted-foreground">{timeAgo(r.at, lang)}</span>
-                <button
-                  onClick={() => {
-                    playSfx("toggle");
-                    removeReview(r.id);
-                    refresh();
-                  }}
-                  aria-label={t("delete")}
-                  className="text-muted-foreground transition-colors hover:text-destructive"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+                {(!reviewsInCloud || (user?.uid && r.userId === user.uid)) && (
+                  <button
+                    onClick={async () => {
+                      playSfx("toggle");
+                      await removeReview(r.id).catch(() => toast.error(reviewErrorMessage(null)[lang]));
+                      refresh();
+                    }}
+                    aria-label={t("delete")}
+                    className="text-muted-foreground transition-colors hover:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                )}
               </div>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{r.text}</p>

@@ -42,7 +42,7 @@ export function auth(): Auth {
   return getAuth(firebaseApp());
 }
 
-function db(): Firestore {
+export function db(): Firestore {
   return getFirestore(firebaseApp());
 }
 

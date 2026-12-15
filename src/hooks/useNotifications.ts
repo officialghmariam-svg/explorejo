@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useApp } from "@/lib/app-state";
-import { listGeneralFeedback } from "@/lib/feedback";
-import { latestReviews } from "@/lib/reviews";
+import { myReviewCount } from "@/lib/feedback";
+import { useReviewStore } from "@/lib/review-store";
 import { buildNotifications, readIds, writeReadIds, type AppNotification } from "@/lib/notifications";
 
 /**
@@ -10,16 +10,20 @@ import { buildNotifications, readIds, writeReadIds, type AppNotification } from 
  * read/unread state in localStorage.
  */
 export function useNotifications() {
-  const { activeItinerary, savedItineraries, scans } = useApp();
+  const { activeItinerary, savedItineraries, scans, user } = useApp();
+  const live = useReviewStore("feedback", "placeReviews", "reviews");
   const [read, setRead] = useState<string[]>([]);
   const [reviewCount, setReviewCount] = useState(0);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setRead(readIds());
-    setReviewCount(latestReviews(1).length + listGeneralFeedback().length);
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    setReviewCount(myReviewCount(user?.uid));
+  }, [live, user?.uid]);
 
   const notifications = useMemo<AppNotification[]>(() => {
     if (!hydrated) return [];

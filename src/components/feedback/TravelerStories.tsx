@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DemoBadge, StarsRead } from "@/components/feedback/FeedbackPrimitives";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/app-state";
+import { useReviewStore } from "@/lib/review-store";
 import {
   featureOptions,
   featuredStory,
@@ -53,10 +54,12 @@ export function TravelerStories() {
   const [stories, setStories] = useState<GeneralFeedback[]>([]);
   const [featured, setFeatured] = useState<GeneralFeedback | null>(null);
 
+  const live = useReviewStore("feedback", "placeReviews", "reviews");
+
   useEffect(() => {
     setStories(storiesForCarousel());
     setFeatured(featuredStory());
-  }, []);
+  }, [live]);
 
   const loop = useMemo(() => (stories.length ? [...stories, ...stories] : []), [stories]);
   if (!stories.length) return null;

@@ -474,9 +474,8 @@ Before deploying, ensure:
    **Authentication → Sign-in method → Email/Password: Enable** → **Firestore Database → Create database** →
    paste `firestore.rules` into **Firestore → Rules** and **Publish**.
 2. **Vercel** (vercel.com): **Add New → Project** → import this GitHub repo (branch with these changes) →
-   add the variables from `.env.example` under **Environment Variables** → **Deploy**.
+   add `GEMINI_API_KEY` (or `LOVABLE_API_KEY`) under **Environment Variables** → **Deploy**.
    Then add the Vercel domain in Firebase → **Authentication → Settings → Authorized domains**.
 3. **AI**: set `LOVABLE_API_KEY`, or `GEMINI_API_KEY` from aistudio.google.com/apikey.
 
-Without the Firebase variables the app still works and keeps data on the device only.
 User data lives in Firestore under `users/{uid}/data/{prefs|trips|scans|chats}`.

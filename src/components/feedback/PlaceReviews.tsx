@@ -1,5 +1,6 @@
 import { MessageSquarePlus, Star, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { Chip, DemoBadge, StarPicker, StarsRead } from "@/components/feedback/FeedbackPrimitives";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import {
   type Rating,
   type SortMode,
 } from "@/lib/feedback";
+import { reviewErrorMessage, reviewsInCloud, useReviewStore } from "@/lib/review-store";
 import { playSfx } from "@/lib/sfx";
 
 function fmtDate(at: number, lang: "en" | "ar") {
@@ -48,16 +50,17 @@ export function PlaceReviews({ placeId, placeName }: { placeId: string; placeNam
   const [anonymous, setAnonymous] = useState(true);
   const [error, setError] = useState("");
 
+  const live = useReviewStore("placeReviews");
   const refresh = useCallback(() => setList(listPlaceReviews(placeId)), [placeId]);
   useEffect(() => {
     refresh();
-  }, [refresh]);
+  }, [refresh, live]);
 
   const avg = averageRating(list);
   const dist = useMemo(() => ratingDistribution(list), [list]);
   const sorted = useMemo(() => sortReviews(list, sort), [list, sort]);
 
-  const submit = () => {
+  const submit = async () => {
     if (!rating) {
       setError(
         tr({
@@ -67,17 +70,22 @@ export function PlaceReviews({ placeId, placeName }: { placeId: string; placeNam
       );
       return;
     }
-    addPlaceReview({
-      placeId,
-      placeName,
-      rating,
-      review: review.trim(),
-      travelCategory: category,
-      visitDate: visitDate || null,
-      country: country || null,
-      isAnonymous: anonymous,
-      author: anonymous ? null : (user?.name ?? null),
-    });
+    try {
+      await addPlaceReview({
+        placeId,
+        placeName,
+        rating,
+        review: review.trim(),
+        travelCategory: category,
+        visitDate: visitDate || null,
+        country: country || null,
+        isAnonymous: anonymous,
+        author: anonymous ? null : (user?.name ?? null),
+      });
+    } catch (err) {
+      toast.error(tr(reviewErrorMessage(err)));
+      return;
+    }
     playSfx("success");
     setError("");
     setRating(0);
@@ -286,17 +294,19 @@ export function PlaceReviews({ placeId, placeName }: { placeId: string; placeNam
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] text-muted-foreground">{fmtDate(r.createdAt, lang)}</span>
-                    <button
-                      type="button"
-                      aria-label={tr({ en: "Delete review", ar: "حذف التقييم" })}
-                      onClick={() => {
-                        removePlaceReview(r.id);
-                        refresh();
-                      }}
-                      className="text-muted-foreground transition-colors hover:text-destructive"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                    {(!reviewsInCloud || (user?.uid && r.userId === user.uid)) && (
+                      <button
+                        type="button"
+                        aria-label={tr({ en: "Delete review", ar: "حذف التقييم" })}
+                        onClick={async () => {
+                          await removePlaceReview(r.id).catch(() => toast.error(tr(reviewErrorMessage(null))));
+                          refresh();
+                        }}
+                        className="text-muted-foreground transition-colors hover:text-destructive"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 {r.review && (

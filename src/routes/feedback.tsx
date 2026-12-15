@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Heart, Plus, Send } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Chip, StarPicker } from "@/components/feedback/FeedbackPrimitives";
 import { TravelerStories } from "@/components/feedback/TravelerStories";
@@ -17,6 +18,7 @@ import {
   travelInterests,
   type Rating,
 } from "@/lib/feedback";
+import { reviewErrorMessage } from "@/lib/review-store";
 import { playSfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/feedback")({
@@ -89,7 +91,7 @@ function FeedbackPage() {
     setCustomPlace("");
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!rating) {
       setError(
         tr({
@@ -99,18 +101,23 @@ function FeedbackPage() {
       );
       return;
     }
-    addGeneralFeedback({
-      rating,
-      visitedPlaces: places,
-      travelInterests: interests,
-      helpedWith: helped,
-      mostUsefulFeature: feature,
-      review: review.trim(),
-      improvementSuggestion: improvement.trim(),
-      recommendationScore: score,
-      country: country || null,
-      isAnonymous: anonymous,
-    });
+    try {
+      await addGeneralFeedback({
+        rating,
+        visitedPlaces: places,
+        travelInterests: interests,
+        helpedWith: helped,
+        mostUsefulFeature: feature,
+        review: review.trim(),
+        improvementSuggestion: improvement.trim(),
+        recommendationScore: score,
+        country: country || null,
+        isAnonymous: anonymous,
+      });
+    } catch (err) {
+      toast.error(tr(reviewErrorMessage(err)));
+      return;
+    }
     playSfx("success");
     setError("");
     setSent(true);

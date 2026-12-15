@@ -31,7 +31,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
             aria-label={t("chooseLanguage")}
           >
             <span aria-hidden>{current.flag}</span>
-            <span className="uppercase">{current.code === "fr-GN" ? "GN" : current.code}</span>
+            <span className="uppercase">{current.code}</span>
           </Button>
         ) : (
           <Button variant="outline" size="sm" className="gap-2 rounded-full">

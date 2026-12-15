@@ -18,7 +18,7 @@ export type LangCode =
   | "id"
   | "sw"
   | "fa"
-  | "fr-GN";
+  | "tr";
 
 export type LanguageDef = {
   code: LangCode;
@@ -60,16 +60,7 @@ export const LANGUAGES: LanguageDef[] = [
   { code: "id", label: "Bahasa Indonesia", english: "Indonesian", flag: "🇮🇩", dir: "ltr", locale: "id-ID", aiName: "Indonesian (Bahasa Indonesia)", dict: "id" },
   { code: "sw", label: "Kiswahili", english: "Swahili", flag: "🇰🇪", dir: "ltr", locale: "sw-KE", aiName: "Swahili (Kiswahili)", dict: "sw" },
   { code: "fa", label: "فارسی", english: "Persian", flag: "🇮🇷", dir: "rtl", locale: "fa-IR", aiName: "Persian (Farsi)", dict: "fa" },
-  {
-    code: "fr-GN",
-    label: "Français (Guinée)",
-    english: "French (Guinea / West Africa)",
-    flag: "🇬🇳",
-    dir: "ltr",
-    locale: "fr-FR",
-    aiName: "French as spoken in Guinea and West Africa",
-    dict: "fr",
-  },
+  { code: "tr", label: "Türkçe", english: "Turkish", flag: "🇹🇷", dir: "ltr", locale: "tr-TR", aiName: "Turkish", dict: "tr" },
 ];
 
 const byCode = new Map(LANGUAGES.map((l) => [l.code, l]));

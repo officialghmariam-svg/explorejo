@@ -426,8 +426,8 @@ function Transit() {
         ) : (
           <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
             {tr({
-              en: "Example: from Jabal Al-Nadheef to Raghadan, or from Sweileh to the University of Jordan.",
-              ar: "مثلاً: من جبل النظيف لرغدان، أو من صويلح للجامعة الأردنية.",
+              en: "Example: from Downtown Amman to Petra, or from the airport to your hotel.",
+              ar: "مثلاً: من وسط البلد للبتراء، أو من المطار لفندقك.",
             })}
           </p>
         )}

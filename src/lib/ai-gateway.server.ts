@@ -277,7 +277,7 @@ const tripSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["day", "title", "place", "coords", "cost", "items", "food", "rest"],
+        required: ["day", "title", "place", "coords", "cost", "items", "food", "rest", "hotel"],
         properties: {
           day: { type: "number" },
           title: bi,
@@ -288,10 +288,26 @@ const tripSchema = {
           food: {
             type: "object",
             additionalProperties: false,
-            required: ["name", "dish", "price"],
-            properties: { name: { type: "string" }, dish: bi, price: { type: "number" } },
+            required: ["name", "area", "dish", "price"],
+            properties: {
+              name: { type: "string", description: "exact business name as on Google Maps" },
+              area: { type: "string", description: "town and neighbourhood, e.g. 'Wadi Musa' or 'Amman, Jabal Amman'" },
+              dish: bi,
+              price: { type: "number" },
+            },
           },
           rest: bi,
+          hotel: {
+            type: "object",
+            additionalProperties: false,
+            required: ["name", "area", "price_per_night", "blurb"],
+            properties: {
+              name: { type: "string", description: "exact hotel/camp name as on Google Maps and Booking.com" },
+              area: { type: "string", description: "town where the hotel is, e.g. 'Wadi Musa', 'Aqaba', 'Amman, Abdoun'" },
+              price_per_night: { type: "number", description: "typical double-room price per night in JOD" },
+              blurb: bi,
+            },
+          },
         },
       },
     },
@@ -311,7 +327,10 @@ function tripPrompt(days: number, budget: number, interests: string[], weather?:
       : "",
     "The budget level must visibly change the plan: under 45 JOD/day means public coasters, Amman Bus, hostels/camps, street food and free sites; 45-95 means JETT coaches, mid-range guesthouses and paid workshops; 95-170 means private drivers, guides and comfortable hotels; above 170 means private cars with licensed guides, luxury camps, spas and fine dining.",
     "Order the days geographically so travel time is realistic (do not bounce between Aqaba and Irbid on consecutive days). Respect real driving times and opening hours.",
-    "Every day needs: 3-4 concrete activities, one real named Jordanian restaurant or home kitchen with a signature dish and a realistic JOD price, and one rest/refreshment stop.",
+    "Every day needs: 3-4 concrete activities at real named sites, one real named restaurant with a signature dish and a realistic JOD price, one rest/refreshment stop, and one real hotel or camp to sleep in that night in the town where the day ends.",
+    "REAL PLACES ONLY: every site, restaurant, café and hotel must be a long-established business that exists today and can be found on Google Maps by its exact name — prefer the well-known, highly reviewed ones in that town (for example Hashem, Sufra, Tawaheen al-Hawa or Al-Quds in Amman; Al-Qantarah, Red Cave or My Mom's Recipe in Wadi Musa; Ali Baba or Captain's in Aqaba; Haret Jdoudna in Madaba). If you are not sure a small place exists, choose a famous one in the same town instead. Never make up a name, and never use a generic description as the name.",
+    "Write the restaurant and hotel 'name' exactly as it is listed on Google Maps (Latin script), and give its town/neighbourhood in 'area'. 'place' is the day's main site in English as it appears on Google Maps, and 'coords' are that site's real coordinates.",
+    "Hotel price_per_night must match the budget level (hostels/camps for low budgets, 4-5 star for high budgets). On the last day the traveller may go home; still give the hotel of the last night's town.",
     "Vary the itinerary: do not repeat the same activity wording or the same restaurant twice unless the traveller stays in the same town.",
     "Day costs must be realistic and average close to the stated daily budget.",
     extra
@@ -331,7 +350,7 @@ export async function runTripPlan(
 ): Promise<TripPlanResult> {
   const text = await callGateway({
     messages: [{ role: "user", content: tripPrompt(days, budgetPerDay, interests, weather, uiLang) }],
-    temperature: 1,
+    temperature: 0.6,
     response_format: {
       type: "json_schema",
       json_schema: { name: "jordan_itinerary", strict: true, schema: tripSchema },
@@ -343,6 +362,7 @@ export async function runTripPlan(
 
   const plan: PlanDay[] = rawPlan.slice(0, days).map((d, i) => {
     const food = (d.food ?? {}) as Record<string, unknown>;
+    const hotel = (d.hotel ?? null) as Record<string, unknown> | null;
     return {
       day: i + 1,
       title: asBi(d.title, `Day ${i + 1}`),
@@ -354,8 +374,18 @@ export async function runTripPlan(
         name: String(food.name ?? "Local kitchen"),
         dish: asBi(food.dish, ""),
         price: Math.max(1, Math.round(Number(food.price) || 8)),
+        area: food.area ? String(food.area) : undefined,
       },
       rest: asBi(d.rest, ""),
+      hotel:
+        hotel && hotel.name
+          ? {
+              name: String(hotel.name),
+              area: String(hotel.area ?? d.place ?? "Jordan"),
+              pricePerNight: Math.max(5, Math.round(Number(hotel.price_per_night) || 40)),
+              blurb: asBi(hotel.blurb, ""),
+            }
+          : undefined,
     };
   });
 

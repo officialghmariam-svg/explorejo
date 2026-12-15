@@ -268,3 +268,56 @@ function mockSearch(query: string, category?: string): PlaceResult[] {
 export function featuredPlaces(): PlaceResult[] {
   return mockSearch("");
 }
+
+/* ------------------------------------------------------------------ *
+ * Checking that an AI-suggested business really exists                *
+ * ------------------------------------------------------------------ */
+
+export type VerifiedPlace = { name: string; address: string; rating: number; mapsUrl: string };
+
+const verifyCache = new Map<string, Promise<VerifiedPlace | null>>();
+
+/**
+ * Looks a named business up on Google Places. Returns the real listing (name,
+ * address, rating and an exact Maps link), or null when nothing matches.
+ * Returns undefined when no Places key is configured, so callers can skip the check.
+ */
+export function verifyPlace(name: string, area: string): Promise<VerifiedPlace | null> | undefined {
+  const key = apiKey();
+  if (!key || name.trim().length < 2) return undefined;
+  const textQuery = `${name}, ${area}, Jordan`;
+  const cached = verifyCache.get(textQuery);
+  if (cached) return cached;
+  const job = (async () => {
+    try {
+      const res = await fetch(`${API}/places:searchText`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Api-Key": key,
+          "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.rating",
+        },
+        body: JSON.stringify({ textQuery, regionCode: "JO", maxResultCount: 1 }),
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as { places?: RawPlace[] };
+      const hit = json.places?.[0];
+      if (!hit?.id) return null;
+      const realName = hit.displayName?.text ?? name;
+      // Guard against Google returning some unrelated place: the names must share a word.
+      const words = (s: string) => s.toLowerCase().split(/[^a-z؀-ۿ0-9]+/).filter((w) => w.length > 2);
+      const wanted = new Set(words(name));
+      if (wanted.size && !words(realName).some((w) => wanted.has(w))) return null;
+      return {
+        name: realName,
+        address: hit.formattedAddress ?? area,
+        rating: hit.rating ?? 0,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(realName)}&query_place_id=${hit.id}`,
+      };
+    } catch {
+      return null;
+    }
+  })();
+  verifyCache.set(textQuery, job);
+  return job;
+}

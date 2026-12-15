@@ -41,8 +41,11 @@ export type PlanDay = {
   coords: string;
   cost: number;
   items: Bi[];
-  food: { name: string; dish: Bi; price: number };
+  /** `area` = town or neighbourhood, used to find the exact place on the map. */
+  food: { name: string; dish: Bi; price: number; area?: string };
   rest: Bi;
+  /** Where to sleep that night (AI plans only). */
+  hotel?: { name: string; area: string; pricePerNight: number; blurb: Bi };
 };
 
 export type TripPlanResult = {

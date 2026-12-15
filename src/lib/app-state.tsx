@@ -346,8 +346,9 @@ export type Itinerary = {
     cost: number;
     coords: string;
     items: { en: string; ar: string }[];
-    food: { name: string; dish: { en: string; ar: string }; price: number };
+    food: { name: string; dish: { en: string; ar: string }; price: number; area?: string };
     rest: { en: string; ar: string };
+    hotel?: { name: string; area: string; pricePerNight: number; blurb: { en: string; ar: string } };
   }[];
 };
 

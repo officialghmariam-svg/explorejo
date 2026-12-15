@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
-import logoLight from "@/assets/logo-light.png.asset.json";
-import logoDark from "@/assets/logo-dark.png.asset.json";
+import logoLight from "@/assets/logo-light.png";
+import logoDark from "@/assets/logo-dark.png";
 import { cn } from "@/lib/utils";
 
 type LogoProps = {
@@ -20,12 +20,12 @@ export function Logo({ className, imgClassName, asLink = true }: LogoProps) {
   const img = (
     <>
       <img
-        src={logoLight.url}
+        src={logoLight}
         alt="ExploreJO"
         className={cn("h-[38px] w-auto object-contain dark:hidden", imgClassName)}
       />
       <img
-        src={logoDark.url}
+        src={logoDark}
         alt="ExploreJO"
         className={cn("hidden h-[38px] w-auto object-contain dark:block", imgClassName)}
       />

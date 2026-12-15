@@ -13,6 +13,7 @@ import { generatedTranslations } from "@/lib/i18n-generated";
 import { isLangCode, langDef, setActiveUiLang, type LangCode } from "@/lib/languages";
 import { loadSfxPreference, setSfxEnabled } from "@/lib/sfx";
 import {
+  cloudGoogleLogin,
   cloudLogin,
   cloudLogout,
   cloudSignup,
@@ -392,6 +393,8 @@ type AppState = {
   /** Rejects with the Firebase error when the sign-in fails. */
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
+  /** Sign in with a Google account (needs Firebase). */
+  loginWithGoogle: () => Promise<void>;
   /** True when accounts and data are saved in the cloud (Firebase). */
   cloudEnabled: boolean;
   continueAsGuest: () => void;
@@ -617,6 +620,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return;
         }
         const cu = await cloudSignup(name, email, password);
+        setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
+      },
+      loginWithGoogle: async () => {
+        const cu = await cloudGoogleLogin();
         setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
       },
       continueAsGuest: () => setUser({ name: "Guest Explorer", email: "", guest: true }),

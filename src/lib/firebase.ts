@@ -2,8 +2,10 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import {
   createUserWithEmailAndPassword,
   getAuth,
+  GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type Auth,
@@ -69,6 +71,13 @@ export async function cloudSignup(name: string, email: string, password: string)
   return { ...toCloudUser(cred.user), name: name || toCloudUser(cred.user).name };
 }
 
+export async function cloudGoogleLogin(): Promise<CloudUser> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  const cred = await signInWithPopup(auth(), provider);
+  return toCloudUser(cred.user);
+}
+
 export async function cloudLogout(): Promise<void> {
   await signOut(auth());
 }
@@ -89,6 +98,15 @@ export function authErrorMessage(err: unknown): { en: string; ar: string } {
       return { en: "Please enter a valid email.", ar: "اكتب إيميل صحيح." };
     case "auth/too-many-requests":
       return { en: "Too many tries. Please wait a bit.", ar: "محاولات كثير، استنى شوي وجرب." };
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return { en: "Google sign-in was cancelled.", ar: "تم إلغاء الدخول بحساب Google." };
+    case "auth/popup-blocked":
+      return { en: "The browser blocked the Google window. Allow pop-ups and try again.", ar: "المتصفح منع نافذة Google، اسمح بالنوافذ المنبثقة وجرب كمان مرة." };
+    case "auth/unauthorized-domain":
+      return { en: "This website address isn't allowed in Firebase yet.", ar: "عنوان الموقع هاد مش مضاف بـ Firebase لسا." };
+    case "auth/account-exists-with-different-credential":
+      return { en: "This email already signs in with a password.", ar: "هاد الإيميل بيدخل بكلمة سر، سجّل دخول فيها." };
     case "auth/network-request-failed":
       return { en: "No internet connection.", ar: "ما في اتصال بالإنترنت." };
     default:

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/app-state";
 import { myReviewCount } from "@/lib/feedback";
 import { useReviewStore } from "@/lib/review-store";
+import { loadPart, savePart } from "@/lib/firebase";
 import { buildNotifications, readIds, writeReadIds, type AppNotification } from "@/lib/notifications";
 
 /**
@@ -20,6 +21,37 @@ export function useNotifications() {
     setRead(readIds());
     setHydrated(true);
   }, []);
+
+  // Signed-in users keep read/unread state in Firebase, so it follows them across devices.
+  const uid = user?.uid;
+  const [cloudLoaded, setCloudLoaded] = useState<string | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    loadPart<{ readIds?: string[] }>(uid, "notifications")
+      .then((d) => {
+        if (!alive) return;
+        if (d?.readIds) {
+          setRead((prev) => {
+            const merged = Array.from(new Set([...prev, ...d.readIds!])).slice(-200);
+            writeReadIds(merged);
+            return merged;
+          });
+        }
+        setCloudLoaded(uid);
+      })
+      .catch(() => alive && setCloudLoaded(uid));
+    return () => {
+      alive = false;
+    };
+  }, [uid]);
+  useEffect(() => {
+    if (!uid || cloudLoaded !== uid) return;
+    const id = window.setTimeout(() => {
+      savePart(uid, "notifications", { readIds: read.slice(-200) }).catch(() => undefined);
+    }, 800);
+    return () => window.clearTimeout(id);
+  }, [uid, cloudLoaded, read]);
 
   useEffect(() => {
     setReviewCount(myReviewCount(user?.uid));

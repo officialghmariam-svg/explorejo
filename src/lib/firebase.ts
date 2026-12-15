@@ -121,8 +121,9 @@ export function authErrorMessage(err: unknown): { en: string; ar: string } {
  *   users/{uid}/data/trips   → { savedItineraries, activeItinerary }
  *   users/{uid}/data/scans   → { scans }
  *   users/{uid}/data/chats   → { chatSessions }
+ *   users/{uid}/data/notifications → { readIds }
  */
-export type CloudPart = "prefs" | "trips" | "scans" | "chats";
+export type CloudPart = "prefs" | "trips" | "scans" | "chats" | "notifications";
 
 /** Firestore rejects `undefined`; a JSON round-trip drops those fields. */
 function clean<T>(v: T): T {

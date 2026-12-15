@@ -7,6 +7,8 @@ import {
   Menu,
   MessageSquareText,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScanLine,
   ShieldCheck,
   Store,
@@ -16,7 +18,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { SidebarNav, sidebarGroups } from "@/components/AppSidebar";
+import { AppSidebar, SidebarNav, sidebarGroups } from "@/components/AppSidebar";
 import { AuthDialog } from "@/components/AuthDialog";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ChatWidget } from "@/components/ChatWidget";
@@ -153,6 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t, tr, dir, theme, toggleTheme } = useApp();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const currentItem = sidebarGroups
     .flatMap((g) => g.items)
@@ -171,7 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-9 rounded-full border border-border"
+                  className="size-9 rounded-full border border-border lg:hidden"
                   aria-label={tr({ en: "Open menu", ar: "افتح القائمة" })}
                 >
                   <Menu className="size-4" />
@@ -187,6 +190,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
               </SheetContent>
             </Sheet>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden size-9 rounded-full border border-border lg:inline-flex"
+              onClick={() => setRailCollapsed((p) => !p)}
+              aria-label={tr({ en: "Toggle sidebar", ar: "إظهار/إخفاء الشريط الجانبي" })}
+            >
+              {railCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+            </Button>
             <Logo />
           </div>
           <p className="hidden min-w-0 flex-1 truncate text-center text-sm font-semibold md:block">
@@ -211,6 +223,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="mx-auto flex w-full max-w-[520px] md:max-w-3xl lg:max-w-[100rem]">
+        <AppSidebar collapsed={railCollapsed} />
         <div className="min-w-0 flex-1">
           <main className="mx-auto w-full max-w-[520px] pb-28 md:max-w-3xl lg:max-w-7xl lg:pb-10">
             {children}

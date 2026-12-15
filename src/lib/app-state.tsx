@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -11,6 +12,16 @@ import {
 import { generatedTranslations } from "@/lib/i18n-generated";
 import { isLangCode, langDef, setActiveUiLang, type LangCode } from "@/lib/languages";
 import { loadSfxPreference, setSfxEnabled } from "@/lib/sfx";
+import {
+  cloudLogin,
+  cloudLogout,
+  cloudSignup,
+  firebaseEnabled,
+  loadPart,
+  savePart,
+  watchAuth,
+  type CloudPart,
+} from "@/lib/firebase";
 
 export type Lang = "en" | "ar";
 export type Theme = "dark" | "light";
@@ -358,7 +369,7 @@ export type ChatSession = { id: string; title: string; at: number; lang: Lang; m
 export type Coords = { lat: number; lng: number };
 export type LocationStatus = "idle" | "granted" | "denied" | "unavailable";
 
-export type User = { name: string; email: string; guest: boolean };
+export type User = { name: string; email: string; guest: boolean; uid?: string };
 
 type AppState = {
   /** Content language used for bilingual data and AI replies. */
@@ -378,8 +389,11 @@ type AppState = {
   saveItinerary: (i: Itinerary) => void;
   removeItinerary: (id: string) => void;
   user: User | null;
-  login: (email: string, password: string) => void;
-  signup: (name: string, email: string, password: string) => void;
+  /** Rejects with the Firebase error when the sign-in fails. */
+  login: (email: string, password: string) => Promise<void>;
+  signup: (name: string, email: string, password: string) => Promise<void>;
+  /** True when accounts and data are saved in the cloud (Firebase). */
+  cloudEnabled: boolean;
   continueAsGuest: () => void;
   logout: () => void;
   scans: ScanRecord[];
@@ -473,6 +487,74 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [hydrated, uiLang, sfx, theme, savedItineraries, user, scans, activeItinerary, chatSessions]);
 
+  /* ---------- Cloud sync (Firebase) ---------- */
+  // uid whose cloud data has been loaded; saving starts only after that, so we never overwrite cloud data with an empty state.
+  const [cloudUid, setCloudUid] = useState<string | null>(null);
+  const latest = useRef({ uiLang, theme, savedItineraries, activeItinerary, scans, chatSessions });
+  latest.current = { uiLang, theme, savedItineraries, activeItinerary, scans, chatSessions };
+
+  useEffect(() => {
+    if (!hydrated || !firebaseEnabled) return;
+    return watchAuth(async (cu) => {
+      if (!cu) {
+        setCloudUid(null);
+        setUser((prev) => (prev && !prev.guest ? null : prev));
+        return;
+      }
+      setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
+      try {
+        const [prefs, trips, scanDoc, chats] = await Promise.all([
+          loadPart<{ lang?: string; theme?: Theme }>(cu.uid, "prefs"),
+          loadPart<{ savedItineraries?: Itinerary[]; activeItinerary?: Itinerary | null }>(cu.uid, "trips"),
+          loadPart<{ scans?: ScanRecord[] }>(cu.uid, "scans"),
+          loadPart<{ chatSessions?: ChatSession[] }>(cu.uid, "chats"),
+        ]);
+        if (prefs?.lang && isLangCode(prefs.lang)) setUiLang(prefs.lang);
+        if (prefs?.theme) setTheme(prefs.theme);
+        // A part that is not in the cloud yet keeps what is on this device (e.g. a guest's trips), and gets uploaded.
+        if (trips) {
+          setSaved(trips.savedItineraries ?? []);
+          setActiveItinerary(trips.activeItinerary ?? null);
+        }
+        if (scanDoc) setScans((scanDoc.scans ?? []).filter((x) => x && x.landmarkId));
+        if (chats) setChatSessions((chats.chatSessions ?? []).filter((c) => c && c.id));
+      } catch (err) {
+        console.error("[cloud] load failed", err);
+      }
+      setCloudUid(cu.uid);
+    });
+  }, [hydrated]);
+
+  const useCloudSave = (part: CloudPart, data: () => Record<string, unknown>, deps: unknown[]) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useEffect(() => {
+      if (!cloudUid) return;
+      const id = window.setTimeout(() => {
+        savePart(cloudUid, part, data()).catch((err) => console.error(`[cloud] save ${part} failed`, err));
+      }, 800);
+      return () => window.clearTimeout(id);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cloudUid, ...deps]);
+  };
+  useCloudSave("prefs", () => ({ lang: latest.current.uiLang, theme: latest.current.theme }), [uiLang, theme]);
+  useCloudSave(
+    "trips",
+    () => ({
+      savedItineraries: latest.current.savedItineraries,
+      activeItinerary: latest.current.activeItinerary,
+    }),
+    [savedItineraries, activeItinerary],
+  );
+  useCloudSave(
+    "scans",
+    // Large photo thumbnails stay on the device to keep the cloud document small.
+    () => ({
+      scans: latest.current.scans.map((x) => (x.thumb && x.thumb.length > 60_000 ? { ...x, thumb: undefined } : x)),
+    }),
+    [scans],
+  );
+  useCloudSave("chats", () => ({ chatSessions: latest.current.chatSessions }), [chatSessions]);
+
   useEffect(() => {
     const el = document.documentElement;
     setActiveUiLang(uiLang);
@@ -520,11 +602,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveItinerary: (i) => setSaved((prev) => (prev.some((x) => x.id === i.id) ? prev : [...prev, i])),
       removeItinerary: (id) => setSaved((prev) => prev.filter((x) => x.id !== id)),
       user,
-      login: (email) =>
-        setUser({ name: email.split("@")[0] || "Explorer", email, guest: false }),
-      signup: (name, email) => setUser({ name: name || "Explorer", email, guest: false }),
+      cloudEnabled: firebaseEnabled,
+      login: async (email, password) => {
+        if (!firebaseEnabled) {
+          setUser({ name: email.split("@")[0] || "Explorer", email, guest: false });
+          return;
+        }
+        const cu = await cloudLogin(email, password);
+        setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
+      },
+      signup: async (name, email, password) => {
+        if (!firebaseEnabled) {
+          setUser({ name: name || "Explorer", email, guest: false });
+          return;
+        }
+        const cu = await cloudSignup(name, email, password);
+        setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
+      },
       continueAsGuest: () => setUser({ name: "Guest Explorer", email: "", guest: true }),
-      logout: () => setUser(null),
+      logout: () => {
+        if (firebaseEnabled && user?.uid) {
+          // Stop syncing first, then clear this account's data from the device.
+          setCloudUid(null);
+          setSaved([]);
+          setScans([]);
+          setChatSessions([]);
+          setActiveItinerary(null);
+          setActiveScan(null);
+          setActiveChatId(null);
+          cloudLogout().catch((err) => console.error("[cloud] sign-out failed", err));
+        }
+        setUser(null);
+      },
       scans,
       recordScan: (record) => {
         const entry: ScanRecord = {

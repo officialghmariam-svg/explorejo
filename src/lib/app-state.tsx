@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import { generatedTranslations } from "@/lib/i18n-generated";
-import { isLangCode, langDef, type LangCode } from "@/lib/languages";
+import { isLangCode, langDef, setActiveUiLang, type LangCode } from "@/lib/languages";
 import { loadSfxPreference, setSfxEnabled } from "@/lib/sfx";
 
 export type Lang = "en" | "ar";
@@ -475,6 +475,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const el = document.documentElement;
+    setActiveUiLang(uiLang);
     el.lang = uiLang;
     el.dir = langDef(uiLang).dir;
   }, [uiLang]);

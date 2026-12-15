@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/ai-types";
+import { getActiveUiLang, langDef } from "@/lib/languages";
 
 type RecognitionLike = {
   lang: string;
@@ -37,7 +38,8 @@ export function startDictation(lang: Lang, handlers: DictationHandlers): (() => 
   const Ctor = ctor();
   if (!Ctor) return null;
   const rec = new Ctor();
-  rec.lang = lang === "ar" ? "ar-JO" : "en-US";
+  const active = getActiveUiLang();
+  rec.lang = lang === "ar" ? "ar-JO" : active !== "en" ? langDef(active).locale : "en-US";
   rec.continuous = false;
   rec.interimResults = true;
 

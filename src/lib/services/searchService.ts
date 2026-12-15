@@ -1,6 +1,7 @@
 import { searchLocal } from "@/lib/ai.functions";
 import type { LocalFind } from "@/lib/ai-types";
 import { merchantKeywords, merchants } from "@/lib/jordan-data";
+import { getActiveUiLang } from "@/lib/languages";
 
 const norm = (s: string) =>
   s
@@ -32,7 +33,7 @@ export async function findLocalSpots(
   city?: string,
 ): Promise<{ results: LocalFind[]; source: "ai" | "fallback" }> {
   try {
-    const res = await searchLocal({ data: { query, city } });
+    const res = await searchLocal({ data: { query, city, uiLang: getActiveUiLang() } });
     if (res.results.length) return res;
     return { results: [], source: "ai" };
   } catch {

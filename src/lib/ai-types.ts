@@ -7,6 +7,8 @@ export type ChatMessage = { role: ChatRole; content: string };
 /** Everything the AI travel companion knows about the user's current journey. */
 export type GuideContext = {
   lang: Lang;
+  /** Full UI language code (one of the 15 supported languages). */
+  uiLang?: string;
   landmark?: { id: string; name: string; site: string } | null;
   itinerary?: string | null;
   location?: { lat: number; lng: number } | null;

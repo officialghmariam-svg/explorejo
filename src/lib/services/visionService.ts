@@ -1,4 +1,5 @@
 import { recogniseLandmark } from "@/lib/ai.functions";
+import { getActiveUiLang } from "@/lib/languages";
 import type { Lang, VisionResult } from "@/lib/ai-types";
 
 export const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -58,7 +59,7 @@ export function captureVideoFrame(video: HTMLVideoElement): string {
 }
 
 export async function identifyLandmark(image: string, lang: Lang): Promise<VisionResult> {
-  return recogniseLandmark({ data: { image, lang } });
+  return recogniseLandmark({ data: { image, lang, uiLang: getActiveUiLang() } });
 }
 
 /** Loads a bundled sample photo (or any same-origin URL) as a downscaled data URL. */

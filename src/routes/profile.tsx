@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { LogOut, Moon, ScanLine, Sun, Trash2, UserRound, Volume2, VolumeX } from "lucide-react";
 
 import { AuthDialog } from "@/components/AuthDialog";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -34,7 +35,6 @@ function Profile() {
   const {
     t,
     lang,
-    setLang,
     theme,
     toggleTheme,
     sfx,
@@ -79,13 +79,7 @@ function Profile() {
         <h2 className="text-sm font-semibold">{t("accountSettings")}</h2>
         <div className="flex items-center justify-between">
           <span className="text-sm">{t("language")}</span>
-          <div className="flex gap-1">
-            {(["en", "ar"] as const).map((l) => (
-              <Button key={l} size="sm" variant={lang === l ? "default" : "outline"} onClick={() => setLang(l)}>
-                {l === "en" ? "English" : "العربية"}
-              </Button>
-            ))}
-          </div>
+          <LanguageSwitcher />
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm">{t("theme")}</span>

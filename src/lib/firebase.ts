@@ -12,17 +12,18 @@ import {
 import { doc, getDoc, getFirestore, setDoc, type Firestore } from "firebase/firestore";
 
 /**
- * Firebase web config comes from VITE_FIREBASE_* environment variables
- * (set them in .env.local for local dev and in Vercel → Settings → Environment Variables).
- * These values are public by design; the data is protected by firestore.rules.
+ * Firebase web config for the "explore-joo" project. These values are public by design
+ * (they ship to every browser); the data is protected by firestore.rules.
+ * VITE_FIREBASE_* environment variables override them, e.g. to point at another project.
  */
+const env = import.meta.env as Record<string, string | undefined>;
 const config = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+  apiKey: env.VITE_FIREBASE_API_KEY || "AIzaSyCixopmZPeBQ__wL8kVDKTQsutdtYZf69w",
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "explore-joo.firebaseapp.com",
+  projectId: env.VITE_FIREBASE_PROJECT_ID || "explore-joo",
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "explore-joo.firebasestorage.app",
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "122005508316",
+  appId: env.VITE_FIREBASE_APP_ID || "1:122005508316:web:40bbbd98f1769b5a036419",
 };
 
 /** True when the Firebase config is present. Without it the app keeps data on this device only. */

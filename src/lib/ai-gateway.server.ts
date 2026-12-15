@@ -8,6 +8,9 @@ import type {
   LocalFind,
   LocalSearchResult,
   PlanDay,
+  TransitAdvice,
+  TransitMode,
+  TransitOption,
   TripPlanResult,
   VisionResult,
 } from "@/lib/ai-types";
@@ -444,4 +447,135 @@ export async function runLocalSearch(query: string, city?: string, uiLang?: stri
     };
   });
   return { results, source: "ai" };
+}
+
+/* ---------------- Transit advisor ---------------- */
+
+const transitStepSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["mode", "name", "board", "alight", "how", "fare_min", "fare_max", "minutes"],
+  properties: {
+    mode: { type: "string", enum: ["walk", "service", "bus", "brt", "coaster", "coach", "taxi", "ride_hailing"] },
+    name: { type: "string" },
+    board: { type: "string" },
+    alight: { type: "string" },
+    how: { type: "string" },
+    fare_min: { type: "number" },
+    fare_max: { type: "number" },
+    minutes: { type: "number" },
+  },
+};
+
+const transitSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "options", "tips", "confidence"],
+  properties: {
+    summary: { type: "string" },
+    options: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "kind", "steps"],
+        properties: {
+          title: { type: "string" },
+          kind: { type: "string", enum: ["cheapest", "fastest", "easiest"] },
+          steps: { type: "array", items: transitStepSchema },
+        },
+      },
+    },
+    tips: { type: "array", items: { type: "string" } },
+    confidence: { type: "string", enum: ["high", "medium", "low"] },
+  },
+};
+
+const TRANSIT_KNOWLEDGE = `How public transport in Jordan works (use this, plus your own knowledge of Jordanian neighbourhoods and routes):
+- Service taxi / "serveece" (سرفيس): white (sometimes yellow-striped) shared cars on a FIXED route between two areas; the route is written on the door or a roof/side sign. 4 passengers, leaves when full, you can get off anywhere on the route. Pay the driver in cash, usually 0.35–0.75 JOD depending on length. This is how most people in Amman move between neighbourhoods. Main serveece starting points in Amman: Downtown/Al-Balad around Raghadan Terminal and near the Roman Theatre & King Talal St, Abdali, Al-Mahatta, Sweileh, Tabarbour, the Southern terminal, and big circles/roundabouts.
+- Amman Bus (باص عمّان): city buses with fixed stops; pay with the Amman Bus card or app (cash is often not accepted). About 0.50–0.75 JOD.
+- BRT / الباص السريع: dedicated-lane rapid buses in Amman (e.g. Sweileh ⇄ Al-Mahatta via University of Jordan and Sport City, and Downtown/Raghadan corridors) and the Amman ⇄ Zarqa BRT. Card payment.
+- Coaster / minibus (كوستر) and big buses between cities leave from terminals when full:
+  • North Terminal / Mujamma' Al-Shamali (Tabarbour): Jerash, Irbid, Ajloun, Mafraq and the north.
+  • South Terminal / Mujamma' Al-Janoubi: Madaba, Karak, Tafila, Ma'an, Aqaba, Wadi Musa and the south.
+  • Al-Mahatta & Raghadan: Zarqa, Russeifa and east Amman. Salt buses run from the Sweileh/Abdali area.
+- JETT (جت): reserved-seat coaches from Abdali to Aqaba, Petra/Wadi Musa and other cities; book ahead.
+- Airport Express (Sariyah) runs between Queen Alia Airport and the North Terminal (Tabarbour), around 3–3.5 JOD.
+- Yellow taxis are metered (start ~0.35 JOD); Careem and Uber work in Amman and other cities.
+- Services and coasters thin out after about 8–9 pm and on Friday mornings.`;
+
+function transitPrompt(from: string, to: string, replyLanguage: string, when?: string): string {
+  return [
+    "You are a local Jordanian who knows public transport in Jordan very well, answering like a helpful friend (the way ChatGPT would explain which bus or serveece to take).",
+    `The traveller wants to go from "${from}" to "${to}" in Jordan.${when ? ` Travel time: ${when}.` : ""}`,
+    TRANSIT_KNOWLEDGE,
+    "Rules:",
+    "- Accept ANY place name: neighbourhoods, streets, circles, malls, universities, hospitals, villages, landmarks, Arabic or English, colloquial spellings. If a name is unclear, pick the most likely place in Jordan and say which one you assumed in the summary.",
+    "- Give 1 to 3 options: usually the cheapest (serveece/bus), the easiest, and a taxi/Careem option. Use only real modes and real hubs. Each option is a list of steps in order, including short walks.",
+    "- For each step: say exactly what to ride (for a serveece, the route written on the car, e.g. 'سرفيس وسط البلد – جبل النظيف'), where to board, where to get off, and a practical 'how' (where the stand is, what to tell the driver, how to pay).",
+    "- NEVER invent bus line numbers. Only give a number if you are sure it is real; otherwise describe the line by its two ends.",
+    "- Fares in JOD as a realistic min–max range; minutes as a realistic estimate including waiting.",
+    "- If you are not sure a direct serveece exists, route through a well-known hub (Downtown/Raghadan, Abdali, Mahatta, Sweileh, the North or South terminal) and set confidence to medium or low.",
+    "- tips: 2 to 4 short practical tips (hours, Friday, what to say to the driver, safety).",
+    `- Write every text field in ${replyLanguage}. Keep place names as locals say them.`,
+  ].join("\n");
+}
+
+const MODES: TransitMode[] = ["walk", "service", "bus", "brt", "coaster", "coach", "taxi", "ride_hailing"];
+
+export async function runTransitAdvice(
+  from: string,
+  to: string,
+  lang: "en" | "ar",
+  uiLang?: string,
+  when?: string,
+): Promise<TransitAdvice> {
+  const extra = extraOutputLanguage(uiLang);
+  const replyLanguage = extra ? extra.aiName : lang === "ar" ? "Jordanian Arabic" : "English";
+  const text = await callGateway({
+    messages: [{ role: "user", content: transitPrompt(from, to, replyLanguage, when) }],
+    temperature: 0.3,
+    response_format: {
+      type: "json_schema",
+      json_schema: { name: "transit_advice", strict: true, schema: transitSchema },
+    },
+  });
+
+  const raw = parseJson(text);
+  if (!raw) throw new FriendlyAiError("bad_json", 502);
+  const num = (v: unknown) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
+  const options: TransitOption[] = (Array.isArray(raw.options) ? raw.options : [])
+    .slice(0, 3)
+    .map((o: Record<string, unknown>) => {
+      const steps = (Array.isArray(o.steps) ? o.steps : []).slice(0, 8).map((st: Record<string, unknown>) => {
+        const fareMin = num(st.fare_min);
+        return {
+          mode: (MODES.includes(st.mode as TransitMode) ? st.mode : "bus") as TransitMode,
+          name: String(st.name ?? ""),
+          board: String(st.board ?? ""),
+          alight: String(st.alight ?? ""),
+          how: String(st.how ?? ""),
+          fareMin,
+          fareMax: Math.max(fareMin, num(st.fare_max)),
+          minutes: Math.round(num(st.minutes)),
+        };
+      });
+      const kind: TransitOption["kind"] = o.kind === "fastest" || o.kind === "easiest" ? o.kind : "cheapest";
+      return {
+        title: String(o.title ?? ""),
+        kind,
+        steps,
+        fareMin: Math.round(steps.reduce((s, x) => s + x.fareMin, 0) * 100) / 100,
+        fareMax: Math.round(steps.reduce((s, x) => s + x.fareMax, 0) * 100) / 100,
+        minutes: steps.reduce((s, x) => s + x.minutes, 0),
+      };
+    })
+    .filter((o) => o.steps.length > 0);
+
+  return {
+    summary: String(raw.summary ?? ""),
+    options,
+    tips: (Array.isArray(raw.tips) ? raw.tips : []).slice(0, 5).map(String),
+    confidence: raw.confidence === "high" || raw.confidence === "low" ? raw.confidence : "medium",
+  };
 }

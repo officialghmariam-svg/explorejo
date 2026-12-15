@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { runGuideChat, runLocalSearch, runTripPlan, runVision } from "@/lib/ai-gateway.server";
+import { runGuideChat, runLocalSearch, runTransitAdvice, runTripPlan, runVision } from "@/lib/ai-gateway.server";
 
 const ChatInput = z.object({
   messages: z
@@ -64,3 +64,15 @@ export const planTrip = createServerFn({ method: "POST" })
 export const searchLocal = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => SearchInput.parse(input))
   .handler(async ({ data }) => runLocalSearch(data.query, data.city, data.uiLang));
+
+const TransitInput = z.object({
+  from: z.string().min(2).max(120),
+  to: z.string().min(2).max(120),
+  lang: z.enum(["en", "ar"]),
+  uiLang: z.string().max(8).optional(),
+  when: z.string().max(60).optional(),
+});
+
+export const transitAdvice = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => TransitInput.parse(input))
+  .handler(async ({ data }) => runTransitAdvice(data.from, data.to, data.lang, data.uiLang, data.when));

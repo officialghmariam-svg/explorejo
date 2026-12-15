@@ -66,3 +66,36 @@ export type LocalFind = {
 };
 
 export type LocalSearchResult = { results: LocalFind[]; source: "ai" | "fallback" };
+
+/* ---------------- Transit advisor ---------------- */
+export type TransitMode = "walk" | "service" | "bus" | "brt" | "coaster" | "coach" | "taxi" | "ride_hailing";
+
+export type TransitStep = {
+  mode: TransitMode;
+  /** What to ride, e.g. "سرفيس وسط البلد – جبل النظيف" or "Amman Bus to Abdali". */
+  name: string;
+  board: string;
+  alight: string;
+  /** Practical how-to: where exactly to stand, what the sign says, how to pay. */
+  how: string;
+  fareMin: number;
+  fareMax: number;
+  minutes: number;
+};
+
+export type TransitOption = {
+  title: string;
+  kind: "cheapest" | "fastest" | "easiest";
+  fareMin: number;
+  fareMax: number;
+  minutes: number;
+  steps: TransitStep[];
+};
+
+export type TransitAdvice = {
+  /** Short, direct answer like a local would give. */
+  summary: string;
+  options: TransitOption[];
+  tips: string[];
+  confidence: "high" | "medium" | "low";
+};

@@ -26,18 +26,6 @@ export type TransitPlan = {
   resolved: boolean;
 };
 
-/* Real service corridors used across the Amman network. */
-const ammanLines: { id: number; name: Bi; mode: "urban" | "brt" }[] = [
-  { id: 25, name: { en: "Amman Bus 25 · Sweileh ⇄ Downtown", ar: "باص عمّان 25 · صويلح ⇄ وسط البلد" }, mode: "urban" },
-  { id: 97, name: { en: "Amman Bus 97 · Sweifieh ⇄ Downtown", ar: "باص عمّان 97 · الصويفية ⇄ وسط البلد" }, mode: "urban" },
-  { id: 12, name: { en: "Amman Bus 12 · 7th Circle ⇄ Abdali", ar: "باص عمّان 12 · الدوار السابع ⇄ العبدلي" }, mode: "urban" },
-  { id: 34, name: { en: "Amman Bus 34 · Tabarbour ⇄ Mahatta", ar: "باص عمّان 34 · طبربور ⇄ المحطة" }, mode: "urban" },
-  { id: 45, name: { en: "Amman Bus 45 · Wehdat ⇄ Jabal Hussein", ar: "باص عمّان 45 · الوحدات ⇄ جبل الحسين" }, mode: "urban" },
-  { id: 101, name: { en: "Fast Transit BRT 101 · Mahatta ⇄ Sweileh", ar: "الباص السريع 101 · المحطة ⇄ صويلح" }, mode: "brt" },
-  { id: 102, name: { en: "Fast Transit BRT 102 · Sports City ⇄ Downtown", ar: "الباص السريع 102 · المدينة الرياضية ⇄ وسط البلد" }, mode: "brt" },
-  { id: 103, name: { en: "Fast Transit BRT 103 · University of Jordan ⇄ Mahatta", ar: "الباص السريع 103 · الجامعة الأردنية ⇄ المحطة" }, mode: "brt" },
-];
-
 const jettRoutes: Record<string, Bi> = {
   petra: { en: "JETT Express · Abdali ⇄ Petra (Wadi Musa)", ar: "جيت السريع · العبدلي ⇄ البتراء" },
   aqaba: { en: "JETT Deluxe · Abdali ⇄ Aqaba", ar: "جيت ديلوكس · العبدلي ⇄ العقبة" },
@@ -88,9 +76,14 @@ function walkLeg(from: Place, to: Place, km: number): TransitLeg {
 }
 
 function urbanLeg(from: Place, to: Place, km: number, seed: number): TransitLeg {
+  // No real line lookup here: describe the leg generically instead of naming a line that may not serve it.
   const useBrt = km > 6;
-  const pool = ammanLines.filter((l) => (useBrt ? l.mode === "brt" : l.mode === "urban"));
-  const line = pool[seed % pool.length];
+  const line = {
+    mode: (useBrt ? "brt" : "urban") as "brt" | "urban",
+    name: useBrt
+      ? { en: `BRT, Amman Bus or serveece towards ${to.name.en}`, ar: `الباص السريع أو باص عمّان أو سرفيس باتجاه ${to.name.ar}` }
+      : { en: `Amman Bus or serveece towards ${to.name.en}`, ar: `باص عمّان أو سرفيس باتجاه ${to.name.ar}` },
+  };
   const fare = line.mode === "brt" ? 0.75 : km > 9 ? 0.85 : 0.55;
   return {
     operator: line.mode === "brt" ? "Fast Transit (BRT)" : "Amman Bus",
@@ -138,7 +131,7 @@ function intercityLeg(from: Place, to: Place, km: number, seed: number): Transit
   };
 }
 
-function mapsUrl(from: string, to: string): string {
+export function mapsUrl(from: string, to: string): string {
   const q = (s: string) => encodeURIComponent(/jordan|الأردن/i.test(s) ? s : `${s}, Jordan`);
   return `https://www.google.com/maps/dir/?api=1&origin=${q(from)}&destination=${q(to)}&travelmode=transit`;
 }

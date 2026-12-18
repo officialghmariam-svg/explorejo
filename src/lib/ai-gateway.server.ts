@@ -30,6 +30,7 @@ class FriendlyAiError extends Error {
 /**
  * AI provider:
  *  - LOVABLE_API_KEY → Lovable AI Gateway (used on Lovable, or anywhere the key is set).
+ *  - otherwise AI_PROXY_URL + AI_PROXY_SECRET → the Lovable-hosted site's /api/ai-proxy relay
  *  - otherwise GEMINI_API_KEY → Google's Gemini API directly (OpenAI-compatible endpoint),
  *    e.g. when the site runs on Vercel with a key from Google AI Studio.
  */
@@ -43,6 +44,16 @@ function provider(): { url: string; headers: Record<string, string>; model: stri
     return {
       url: GATEWAY,
       headers: { "Lovable-API-Key": lovable, "X-Lovable-AIG-SDK": "fetch" },
+      model: MODEL,
+    };
+  }
+  // A copy hosted elsewhere (Vercel) can borrow the Lovable site's AI through its relay.
+  const proxyUrl = process.env["AI_PROXY_URL"];
+  const proxySecret = process.env["AI_PROXY_SECRET"];
+  if (proxyUrl && proxySecret) {
+    return {
+      url: `${proxyUrl.replace(/\/+$/, "")}/api/ai-proxy`,
+      headers: { "x-ai-proxy-secret": proxySecret },
       model: MODEL,
     };
   }

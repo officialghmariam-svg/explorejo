@@ -20,6 +20,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SafetyRouteImport } from './routes/safety'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as TransitRouteImport } from './routes/transit'
+import { Route as ApiAiProxyRouteImport } from './routes/api/ai-proxy'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const TransitRoute = TransitRouteImport.update({
   path: '/transit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiProxyRoute = ApiAiProxyRouteImport.update({
+  id: '/api/ai-proxy',
+  path: '/api/ai-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/safety': typeof SafetyRoute
   '/scan': typeof ScanRoute
   '/transit': typeof TransitRoute
+  '/api/ai-proxy': typeof ApiAiProxyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/safety': typeof SafetyRoute
   '/scan': typeof ScanRoute
   '/transit': typeof TransitRoute
+  '/api/ai-proxy': typeof ApiAiProxyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/safety': typeof SafetyRoute
   '/scan': typeof ScanRoute
   '/transit': typeof TransitRoute
+  '/api/ai-proxy': typeof ApiAiProxyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/safety'
     | '/scan'
     | '/transit'
+    | '/api/ai-proxy'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/safety'
     | '/scan'
     | '/transit'
+    | '/api/ai-proxy'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/safety'
     | '/scan'
     | '/transit'
+    | '/api/ai-proxy'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   SafetyRoute: typeof SafetyRoute
   ScanRoute: typeof ScanRoute
   TransitRoute: typeof TransitRoute
+  ApiAiProxyRoute: typeof ApiAiProxyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai-proxy': {
+      id: '/api/ai-proxy'
+      path: '/api/ai-proxy'
+      fullPath: '/api/ai-proxy'
+      preLoaderRoute: typeof ApiAiProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   SafetyRoute: SafetyRoute,
   ScanRoute: ScanRoute,
   TransitRoute: TransitRoute,
+  ApiAiProxyRoute: ApiAiProxyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

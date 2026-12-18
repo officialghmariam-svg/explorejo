@@ -34,9 +34,10 @@ class FriendlyAiError extends Error {
  *    e.g. when the site runs on Vercel with a key from Google AI Studio.
  */
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const GEMINI_MODEL = process.env["GEMINI_MODEL"] || "gemini-2.5-flash";
+// Same model the Lovable gateway uses (google/gemini-3.6-flash), so results match.
+const GEMINI_MODEL = process.env["GEMINI_MODEL"] || MODEL.replace(/^google\//, "");
 
-function provider(): { url: string; headers: Record<string, string>; model: string } | null {
+function provider(): { url: string; headers: Record<string, string>; model: string; direct?: boolean } | null {
   const lovable = process.env["LOVABLE_API_KEY"];
   if (lovable) {
     return {
@@ -47,7 +48,7 @@ function provider(): { url: string; headers: Record<string, string>; model: stri
   }
   const gemini = process.env["GEMINI_API_KEY"];
   if (gemini) {
-    return { url: GEMINI_ENDPOINT, headers: { Authorization: `Bearer ${gemini}` }, model: GEMINI_MODEL };
+    return { url: GEMINI_ENDPOINT, headers: { Authorization: `Bearer ${gemini}` }, model: GEMINI_MODEL, direct: true };
   }
   return null;
 }
@@ -59,7 +60,8 @@ async function callGateway(body: Record<string, unknown>): Promise<string> {
   const res = await fetch(p.url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...p.headers },
-    body: JSON.stringify({ model: p.model, ...body }),
+    // Gemini 3 models on Google's API drop the old sampling knobs (temperature etc.).
+    body: JSON.stringify({ model: p.model, ...body, ...(p.direct ? { temperature: undefined } : {}) }),
   });
 
   if (res.status === 429) throw new FriendlyAiError("rate_limited", 429);

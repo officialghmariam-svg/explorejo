@@ -24,8 +24,8 @@ export function SiteFooter() {
             <p className="text-sm font-bold">ExploreJO</p>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {tr({
-                en: "An AI travel companion for Jordan — built by Waood Al-Khazaleh and Mariam Ghazzawi.",
-                ar: "رفيق سفر ذكي في الأردن — من إعداد وعود الخزاعلة ومريم الغزاوي.",
+                en: "An AI travel companion for Jordan — built by Waood Al-Khazaleh, Mariam Ghazzawi and Hala Abushendi.",
+                ar: "رفيق سفر ذكي في الأردن — من إعداد وعود الخزاعلة ومريم الغزاوي وهالة أبوشندي.",
               })}
             </p>
           </div>

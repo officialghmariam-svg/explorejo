@@ -8,7 +8,7 @@ import { useApp } from "@/lib/app-state";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About the ExploreJO Team — Waood Al-Khazaleh & Mariam Ghazzawi" },
+      { title: "About the ExploreJO Team — Waood Al-Khazaleh, Mariam Ghazzawi & Hala Abushendi" },
       {
         name: "description",
         content:
@@ -26,7 +26,12 @@ export const Route = createFileRoute("/about")({
   component: About,
 });
 
-const team = [
+const team: {
+  name: { en: string; ar: string };
+  role: { en: string; ar: string };
+  email: string;
+  linkedin?: string;
+}[] = [
   {
     name: { en: "Waood Al-Khazaleh", ar: "وعود الخزاعلة" },
     role: { en: "Founder & AI Engineer", ar: "مؤسِّسة ومهندسة ذكاء اصطناعي" },
@@ -40,6 +45,11 @@ const team = [
     email: "Officialghmariam@gmail.com",
     linkedin:
       "https://www.linkedin.com/in/mariam-ghazzwi-693521355?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+  },
+  {
+    name: { en: "Hala Saad Abushendi", ar: "هالة سعد أبوشندي" },
+    role: { en: "Co-Founder", ar: "شريكة مؤسِّسة" },
+    email: "halasaad906@gmail.com",
   },
 ];
 
@@ -105,7 +115,7 @@ function About() {
         <h2 id="team-title" className="text-lg font-semibold">
           {tr({ en: "Meet the team", ar: "تعرّف على الفريق" })}
         </h2>
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {team.map((m) => (
             <li key={m.name.en} className="glass-panel rounded-2xl p-5">
               <div className="flex items-center gap-3">
@@ -125,12 +135,14 @@ function About() {
                   <Mail className="size-4 shrink-0 text-accent" aria-hidden="true" />
                   {m.email}
                 </a>
-                <Button asChild variant="outline" size="sm" className="h-10 gap-2 rounded-full">
-                  <a href={m.linkedin} target="_blank" rel="noopener noreferrer">
-                    <Linkedin className="size-4" aria-hidden="true" />
-                    LinkedIn
-                  </a>
-                </Button>
+                {m.linkedin && (
+                  <Button asChild variant="outline" size="sm" className="h-10 gap-2 rounded-full">
+                    <a href={m.linkedin} target="_blank" rel="noopener noreferrer">
+                      <Linkedin className="size-4" aria-hidden="true" />
+                      LinkedIn
+                    </a>
+                  </Button>
+                )}
               </div>
 
             </li>

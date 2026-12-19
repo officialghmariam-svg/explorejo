@@ -48,7 +48,7 @@ const team: {
   },
   {
     name: { en: "Hala Saad Abushendi", ar: "هالة سعد أبوشندي" },
-    role: { en: "Co-Founder", ar: "شريكة مؤسِّسة" },
+    role: { en: "Co-Founder & AI Engineer", ar: "شريكة مؤسِّسة ومهندسة ذكاء اصطناعي" },
     email: "halasaad906@gmail.com",
   },
 ];

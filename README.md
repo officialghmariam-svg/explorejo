@@ -287,8 +287,7 @@ Create a `.env` file in the project root with the following keys. Values are rea
 | `GEMINI_API_KEY_2` … `_10` | No | Backup keys, ideally each from a different Google Cloud project. |
 | `GEMINI_MODEL` | No | Main model (default `gemini-3.8-flash`). |
 | `GEMINI_FALLBACK_MODEL` | No | Backup model (default `gemini-3.5-flash-lite`). |
-| `GOOGLE_PLACES_API_KEY` | Recommended | Server-side Places lookup used to ground AI venue suggestions. |
-| `VITE_GOOGLE_PLACES_API_KEY` | Recommended | Browser Places search, map cards and direct place verification. Restrict by HTTP referrer and API. |
+| `GOOGLE_PLACES_API_KEY` | Recommended | Server-side Places API (New) lookup for Explore search, verified map pins, itinerary venues and AI recommendations. Keep it server-only; do not prefix with `VITE_`. |
 | `GEMINI_TRANSLATION_MODEL` | No | Translation batch model (default `gemini-3.5-flash-lite`). |
 | `VITE_FIREBASE_*` | No | Override the Firebase web config in `src/lib/firebase.ts`. |
 

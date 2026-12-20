@@ -1,7 +1,8 @@
 /**
  * Google Places (New) integration for the Explore page.
  *
- * The browser key lives in `VITE_GOOGLE_PLACES_API_KEY`. When it is missing or a
+ * The browser key accepts `GOOGLE_PLACES_API_KEY_vite` (Vercel) or the legacy
+ * `VITE_GOOGLE_PLACES_API_KEY` name. When it is missing or a
  * request fails, every function degrades to the rich curated Jordan dataset so
  * the page always shows real Jordanian venues.
  */

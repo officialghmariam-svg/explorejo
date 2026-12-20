@@ -1,10 +1,7 @@
 /**
- * Google Places (New) integration for the Explore page.
- *
- * The browser key accepts `GOOGLE_PLACES_API_KEY_vite` (Vercel) or the legacy
- * `VITE_GOOGLE_PLACES_API_KEY` name. When it is missing or a
- * request fails, every function degrades to the rich curated Jordan dataset so
- * the page always shows real Jordanian venues.
+ * Google Places (New) integration.
+ * All live lookups run through a TanStack Start server function. The server key
+ * stays private; only verified Google listings and coordinates reach the UI.
  */
 export type PlaceResult = {
   id: string;
@@ -25,34 +22,22 @@ export type PlaceResult = {
   source: "google" | "curated";
 };
 
-export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "unavailable" };
+export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "unconfigured" | "unavailable" };
 
-const API = "https://places.googleapis.com/v1";
+import { lookupGooglePlaces } from "@/lib/places.functions";
 
-function apiKey(): string | undefined {
-  const clientEnv = import.meta.env as ImportMetaEnv & Record<string, string | undefined>;
-  const key = clientEnv["GOOGLE_PLACES_API_KEY_vite"] ?? clientEnv["VITE_GOOGLE_PLACES_API_KEY"];
-  return key && key.trim().length > 10 ? key.trim() : undefined;
+const JORDAN_BOUNDS = { minLat: 29, maxLat: 33.6, minLng: 34.8, maxLng: 39.7 };
+
+function isJordanListing(place: RawPlace): boolean {
+  const lat = place.location?.latitude;
+  const lng = place.location?.longitude;
+  const address = place.formattedAddress ?? "";
+  return Number.isFinite(lat) && Number.isFinite(lng)
+    && lat! >= JORDAN_BOUNDS.minLat && lat! <= JORDAN_BOUNDS.maxLat
+    && lng! >= JORDAN_BOUNDS.minLng && lng! <= JORDAN_BOUNDS.maxLng
+    && /\\bJordan\\b|الأردن|الاردن/i.test(address)
+    && Boolean(place.id && place.displayName?.text);
 }
-
-export function placesConfigured(): boolean {
-  return Boolean(apiKey());
-}
-
-const FIELDS = [
-  "places.id",
-  "places.displayName",
-  "places.formattedAddress",
-  "places.rating",
-  "places.userRatingCount",
-  "places.priceLevel",
-  "places.currentOpeningHours.openNow",
-  "places.location",
-  "places.photos",
-  "places.types",
-  "places.websiteUri",
-  "places.nationalPhoneNumber",
-].join(",");
 
 type RawPlace = {
   id?: string;
@@ -63,7 +48,6 @@ type RawPlace = {
   priceLevel?: string;
   currentOpeningHours?: { openNow?: boolean };
   location?: { latitude?: number; longitude?: number };
-  photos?: { name?: string }[];
   types?: string[];
   websiteUri?: string;
   nationalPhoneNumber?: string;
@@ -82,12 +66,6 @@ function cityOf(address: string): string {
   return parts[parts.length - 2] ?? "Jordan";
 }
 
-function photoUrl(name?: string): string | null {
-  const key = apiKey();
-  if (!name || !key) return null;
-  return `${API}/${name}/media?maxHeightPx=640&maxWidthPx=960&key=${key}`;
-}
-
 function mapPlace(raw: RawPlace): PlaceResult {
   const address = raw.formattedAddress ?? "Jordan";
   const name = raw.displayName?.text ?? "Unnamed place";
@@ -102,7 +80,7 @@ function mapPlace(raw: RawPlace): PlaceResult {
     openNow: raw.currentOpeningHours?.openNow ?? null,
     lat: Number(raw.location?.latitude),
     lng: Number(raw.location?.longitude),
-    photoUrl: photoUrl(raw.photos?.[0]?.name),
+    photoUrl: null,
     types: raw.types ?? [],
     mapsUrl: raw.location?.latitude != null && raw.location?.longitude != null
       ? `https://www.google.com/maps/search/?api=1&query=${raw.location.latitude},${raw.location.longitude}`
@@ -115,38 +93,18 @@ function mapPlace(raw: RawPlace): PlaceResult {
 
 /** Google Places Text Search restricted to Jordan. Unverified fallback data is never returned as a live place. */
 export async function searchPlaces(query: string, category?: string): Promise<PlacesOutcome> {
-  const key = apiKey();
-  const textQuery = `${query} ${category ?? ""} in Jordan`.replace(/\s+/g, " ").trim();
-  if (!key) return { results: [], source: "unavailable" };
+  if (query.trim().length < 2) return { results: [], source: "unavailable" };
   try {
-    const res = await fetch(`${API}/places:searchText`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask": FIELDS,
-      },
-      body: JSON.stringify({
-        textQuery,
-        languageCode: "en",
-        regionCode: "JO",
-        maxResultCount: 16,
-      }),
+    const response = await lookupGooglePlaces({
+      data: { mode: "search", query: query.trim(), context: category },
     });
-    if (!res.ok) throw new Error(`places_${res.status}`);
-    const json = (await res.json()) as { places?: RawPlace[] };
-    const results = (json.places ?? [])
-      .filter((p) => {
-        const lat = p.location?.latitude;
-        const lng = p.location?.longitude;
-        const address = p.formattedAddress ?? "";
-        return lat != null && lng != null && lat >= 29 && lat <= 33.6 && lng >= 34.8 && lng <= 39.7
-          && /\bJordan\b|الأردن|الاردن/i.test(address) && Boolean(p.displayName?.text);
-      })
-      .map(mapPlace)
-      .filter((p) => p.name);
-    if (!results.length) return { results: [], source: "unavailable" };
-    return { results, source: "google" };
+    if (!response.configured) return { results: [], source: "unconfigured" };
+    const results = response.places
+      .filter(isJordanListing)
+      .map(mapPlace);
+    return results.length
+      ? { results, source: "google" }
+      : { results: [], source: "unavailable" };
   } catch {
     return { results: [], source: "unavailable" };
   }
@@ -156,30 +114,13 @@ export async function searchPlaces(query: string, category?: string): Promise<Pl
 export async function geocodeJordan(
   query: string,
 ): Promise<{ name: string; lat: number; lng: number; city: string } | null> {
-  const key = apiKey();
-  if (!key || query.trim().length < 3) return null;
+  if (query.trim().length < 3) return null;
   try {
-    const res = await fetch(`${API}/places:searchText`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.location",
-      },
-      body: JSON.stringify({ textQuery: `${query}, Jordan`, regionCode: "JO", maxResultCount: 5 }),
-      signal: AbortSignal.timeout(7_000),
+    const response = await lookupGooglePlaces({
+      data: { mode: "geocode", query: query.trim() },
     });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { places?: RawPlace[] };
-    const hits = (json.places ?? []).filter((place) => {
-      const lat = place.location?.latitude;
-      const lng = place.location?.longitude;
-      const address = place.formattedAddress ?? "";
-      return lat != null && lng != null
-        && lat >= 29 && lat <= 33.6 && lng >= 34.8 && lng <= 39.7
-        && /\bJordan\b|الأردن|الاردن/i.test(address);
-    });
-    const hit = hits[0];
+    if (!response.configured) return null;
+    const hit = response.places.find(isJordanListing);
     if (!hit?.location?.latitude || !hit.location.longitude || !hit.formattedAddress) return null;
     return {
       name: hit.displayName?.text ?? query,
@@ -301,67 +242,61 @@ const verifyCache = new Map<string, Promise<VerifiedPlace | null>>();
  * real coordinates and a Maps link, or null when nothing matches.
  * Returns undefined when no Places key is configured, so callers can skip the check.
  */
-export function verifyPlace(name: string, area: string): Promise<VerifiedPlace | null> | undefined {
-  const key = apiKey();
-  if (!key || name.trim().length < 2) return undefined;
-  const textQuery = /\bJordan\b|الأردن|الاردن/i.test(area) ? `${name}, ${area}` : `${name}, ${area}, Jordan`;
-  const cached = verifyCache.get(textQuery);
+function matchWords(value: string): string[] {
+  return value.toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .split(/[^a-z؀-ۿ0-9]+/)
+    .filter((word) => word.length > 2 && !["the", "restaurant", "hotel", "cafe", "coffee", "shop"].includes(word));
+}
+
+/**
+ * Resolves an AI-suggested venue against a real Google listing in Jordan.
+ * A generic one-word overlap is not enough to claim a match.
+ */
+export function verifyPlace(name: string, area: string): Promise<VerifiedPlace | null> {
+  const cacheKey = `${name.trim().toLowerCase()}|${area.trim().toLowerCase()}`;
+  const cached = verifyCache.get(cacheKey);
   if (cached) return cached;
   const job = (async () => {
-    try {
-      const res = await fetch(`${API}/places:searchText`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Goog-Api-Key": key,
-          "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.rating,places.location",
-        },
-        body: JSON.stringify({ textQuery, regionCode: "JO", maxResultCount: 3 }),
-      });
-      if (!res.ok) throw new Error(`google_places_${res.status}`);
-      const json = (await res.json()) as { places?: RawPlace[] };
-      const words = (value: string) => value.toLowerCase()
-        .normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .split(/[^a-z؀-ۿ0-9]+/)
-        .filter((word) => word.length > 2);
-      const wanted = words(name);
-      const candidates = (json.places ?? [])
-        .filter((candidate) => {
-          const lat = candidate.location?.latitude;
-          const lng = candidate.location?.longitude;
-          const address = candidate.formattedAddress ?? "";
-          if (!candidate.id || lat == null || lng == null) return false;
-          if (lat < 29 || lat > 33.6 || lng < 34.8 || lng > 39.7) return false;
-          if (!/\bJordan\b|الأردن|الاردن/i.test(address)) return false;
-          const actual = words(candidate.displayName?.text ?? "");
-          const overlap = wanted.filter((word) => actual.includes(word)).length;
-          return wanted.length === 0 || overlap >= 1;
-        })
-        .sort((a, b) => {
-          const overlap = (candidate: RawPlace) => words(candidate.displayName?.text ?? "")
-            .filter((word) => wanted.includes(word)).length;
-          return overlap(b) - overlap(a);
-        });
-      const hit = candidates[0];
-      if (!hit?.id || hit.location?.latitude == null || hit.location.longitude == null) return null;
-      const realName = hit.displayName?.text ?? name;
-      const lat = Number(hit.location.latitude);
-      const lng = Number(hit.location.longitude);
-      return {
-        id: hit.id,
-        name: realName,
-        address: hit.formattedAddress ?? area,
-        rating: hit.rating ?? 0,
-        lat,
-        lng,
-        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}&query_place_id=${hit.id}`,
-      };
-    } catch (error) {
-      throw error instanceof Error ? error : new Error("google_places_unavailable");
-    }
+    const response = await lookupGooglePlaces({
+      data: { mode: "verify", query: name.trim(), context: area.trim() },
+    });
+    if (!response.configured) throw new Error("google_places_not_configured");
+
+    const wanted = matchWords(name);
+    if (!wanted.length) return null;
+    const areaWords = matchWords(area).filter((word) => word !== "jordan");
+    const candidates = response.places
+      .filter(isJordanListing)
+      .map((candidate) => {
+        const actual = matchWords(candidate.displayName?.text ?? "");
+        const overlap = wanted.filter((word) => actual.includes(word)).length;
+        const ratio = overlap / wanted.length;
+        const address = matchWords(candidate.formattedAddress ?? "");
+        const areaMatches = !areaWords.length || areaWords.some((word) => address.includes(word));
+        return { candidate, overlap, ratio, areaMatches };
+      })
+      .filter((item) => item.areaMatches && item.ratio >= (wanted.length === 1 ? 1 : 0.6))
+      .sort((a, b) => b.ratio - a.ratio || b.overlap - a.overlap);
+
+    const hit = candidates[0]?.candidate;
+    if (!hit?.id || hit.location?.latitude == null || hit.location.longitude == null) return null;
+    const realName = hit.displayName?.text ?? name;
+    const lat = Number(hit.location.latitude);
+    const lng = Number(hit.location.longitude);
+    return {
+      id: hit.id,
+      name: realName,
+      address: hit.formattedAddress ?? area,
+      rating: hit.rating ?? 0,
+      lat,
+      lng,
+      mapsUrl: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}&query_place_id=${hit.id}`,
+    };
   })();
-  verifyCache.set(textQuery, job);
-  void job.catch(() => verifyCache.delete(textQuery));
+  verifyCache.set(cacheKey, job);
+  void job.catch(() => verifyCache.delete(cacheKey));
   return job;
 }

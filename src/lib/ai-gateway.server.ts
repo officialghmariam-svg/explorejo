@@ -79,20 +79,27 @@ async function callGateway(body: Record<string, unknown>): Promise<string> {
   if (!list.length) throw new FriendlyAiError("AI provider not configured", 503);
 
   let lastError: FriendlyAiError | null = null;
+  // Bound the whole provider/fallback chain so one chat turn cannot wait through every key indefinitely.
+  const deadline = Date.now() + 36_000;
+
   for (const p of list) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+
     let res: Response;
     try {
       res = await fetch(p.url, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...p.headers },
-        signal: AbortSignal.timeout(18_000),
-        // Gemini 3 models on Google's API drop the old sampling knobs (temperature etc.).
+        signal: AbortSignal.timeout(Math.min(18_000, remaining)),
+        // Gemini 3 models on Google API drop the old sampling knobs (temperature etc.).
         body: JSON.stringify({ model: p.model, ...body, ...(p.direct ? { temperature: undefined } : {}) }),
       });
     } catch {
       lastError = new FriendlyAiError("network_error", 502);
       continue;
     }
+
     if (res.ok) {
       if (p.key) keyRestUntil.delete(p.key);
       const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
@@ -101,7 +108,7 @@ async function callGateway(body: Record<string, unknown>): Promise<string> {
       lastError = new FriendlyAiError("empty_response", 502);
       continue;
     }
-    // Out of quota or a bad key → rest this key and move on to the next one.
+
     if (p.key && (res.status === 429 || res.status === 401 || res.status === 403)) {
       keyRestUntil.set(p.key, Date.now() + (res.status === 429 ? RATE_LIMIT_REST_MS : BAD_KEY_REST_MS));
     }
@@ -109,7 +116,8 @@ async function callGateway(body: Record<string, unknown>): Promise<string> {
     else if (res.status === 402) lastError = new FriendlyAiError("no_credits", 402);
     else lastError = new FriendlyAiError(`upstream_${res.status}`, res.status);
   }
-  throw lastError ?? new FriendlyAiError("AI provider not configured", 503);
+
+  throw lastError ?? new FriendlyAiError("AI request timed out or no provider was available", 504);
 }
 
 /* ---------------- Travel companion chat ---------------- */
@@ -396,6 +404,7 @@ const tripSchema = {
 
 function tripPrompt(days: number, budget: number, interests: string[], weather?: string, uiLang?: string): string {
   const extra = extraOutputLanguage(uiLang);
+  const verifiedLandmarks = landmarkCatalog.map((place) => `${place.name} — ${place.location}`).join("; ");
   return [
     "You are the ExploreJO trip designer, a Jordanian tour operator who builds tailor-made day-by-day itineraries inside Jordan only.",
     `Build a brand new itinerary of exactly ${days} day(s) for a traveller with about ${budget} JOD per person per day (accommodation, food, transport and entry fees included).`,
@@ -408,7 +417,8 @@ function tripPrompt(days: number, budget: number, interests: string[], weather?:
     "The budget level must visibly change the plan: under 45 JOD/day means public coasters, Amman Bus, hostels/camps, street food and free sites; 45-95 means JETT coaches, mid-range guesthouses and paid workshops; 95-170 means private drivers, guides and comfortable hotels; above 170 means private cars with licensed guides, luxury camps, spas and fine dining.",
     "Order the days geographically so travel time is realistic (do not bounce between Aqaba and Irbid on consecutive days). Respect real driving times and opening hours.",
     "Every day needs: 3-4 concrete activities at real named sites, one real named restaurant with a signature dish and a realistic JOD price, one rest/refreshment stop, and one real hotel or camp to sleep in that night in the town where the day ends.",
-    "REAL PLACES ONLY: every site, restaurant, café and hotel must be a long-established business that exists today and can be found on Google Maps by its exact name — prefer the well-known, highly reviewed ones in that town (for example Hashem, Sufra, Tawaheen al-Hawa or Al-Quds in Amman; Al-Qantarah, Red Cave or My Mom's Recipe in Wadi Musa; Ali Baba or Captain's in Aqaba; Haret Jdoudna in Madaba). If you are not sure a small place exists, choose a famous one in the same town instead. Never make up a name, and never use a generic description as the name.",
+    `Use only these catalogue landmarks for named archaeological, natural and historic attractions: ${verifiedLandmarks}. Do not create a landmark name or describe an unlisted site as verified.`,
+    "REAL PLACES ONLY: every restaurant, café and hotel must be a real business that can be found by its exact name on Google Maps. Prefer well-known venues. Never invent a business name or use a generic description as the name.",
     "Write the restaurant and hotel 'name' exactly as it is listed on Google Maps (Latin script), and give its town/neighbourhood in 'area'. 'place' is the day's main site in English as it appears on Google Maps, and 'coords' are that site's real coordinates.",
     "Hotel price_per_night must match the budget level (hostels/camps for low budgets, 4-5 star for high budgets). On the last day the traveller may go home; still give the hotel of the last night's town.",
     "Vary the itinerary: do not repeat the same activity wording or the same restaurant twice unless the traveller stays in the same town.",

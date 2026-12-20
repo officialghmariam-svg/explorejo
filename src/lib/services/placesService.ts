@@ -1,3 +1,5 @@
+import { lookupGooglePlaces } from "@/lib/places.functions";
+
 /**
  * Google Places (New) integration.
  * All live lookups run through a TanStack Start server function. The server key
@@ -24,8 +26,6 @@ export type PlaceResult = {
 
 export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "unconfigured" | "unavailable" };
 
-import { lookupGooglePlaces } from "@/lib/places.functions";
-
 const JORDAN_BOUNDS = { minLat: 29, maxLat: 33.6, minLng: 34.8, maxLng: 39.7 };
 
 function isJordanListing(place: RawPlace): boolean {
@@ -35,7 +35,7 @@ function isJordanListing(place: RawPlace): boolean {
   return Number.isFinite(lat) && Number.isFinite(lng)
     && lat! >= JORDAN_BOUNDS.minLat && lat! <= JORDAN_BOUNDS.maxLat
     && lng! >= JORDAN_BOUNDS.minLng && lng! <= JORDAN_BOUNDS.maxLng
-    && /\\bJordan\\b|الأردن|الاردن/i.test(address)
+    && /\bJordan\b|الأردن|الاردن/i.test(address)
     && Boolean(place.id && place.displayName?.text);
 }
 
@@ -245,7 +245,7 @@ const verifyCache = new Map<string, Promise<VerifiedPlace | null>>();
 function matchWords(value: string): string[] {
   return value.toLowerCase()
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[أإآ]/g, "ا")
     .split(/[^a-z؀-ۿ0-9]+/)
     .filter((word) => word.length > 2 && !["the", "restaurant", "hotel", "cafe", "coffee", "shop"].includes(word));

@@ -477,5 +477,7 @@ Before deploying, ensure:
    add `GEMINI_API_KEY` (or `LOVABLE_API_KEY`) under **Environment Variables** → **Deploy**.
    Then add the Vercel domain in Firebase → **Authentication → Settings → Authorized domains**.
 3. **AI**: set `LOVABLE_API_KEY`, or `GEMINI_API_KEY` from aistudio.google.com/apikey.
+   For more capacity add `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` … (each from a different Google Cloud project):
+   when a key hits its limit (429) the next one is used automatically.
 
 User data lives in Firestore under `users/{uid}/data/{prefs|trips|scans|chats}`.

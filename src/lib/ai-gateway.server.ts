@@ -31,60 +31,99 @@ class FriendlyAiError extends Error {
  * AI provider:
  *  - LOVABLE_API_KEY → Lovable AI Gateway (used on Lovable, or anywhere the key is set).
  *  - otherwise AI_PROXY_URL + AI_PROXY_SECRET → the Lovable-hosted site's /api/ai-proxy relay
- *  - otherwise GEMINI_API_KEY → Google's Gemini API directly (OpenAI-compatible endpoint),
+ *  - then GEMINI_API_KEY (+ _2, _3 …) → Google's Gemini API directly (OpenAI-compatible endpoint),
+ *    each key tried in turn when the one before runs out,
  *    e.g. when the site runs on Vercel with a key from Google AI Studio.
  */
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 // Same model the Lovable gateway uses (google/gemini-3.6-flash), so results match.
 const GEMINI_MODEL = process.env["GEMINI_MODEL"] || MODEL.replace(/^google\//, "");
 
-function provider(): { url: string; headers: Record<string, string>; model: string; direct?: boolean } | null {
+type Provider = { url: string; headers: Record<string, string>; model: string; direct?: boolean; key?: string };
+
+/**
+ * Gemini keys, tried in order. Either several keys in GEMINI_API_KEY separated by commas,
+ * or GEMINI_API_KEY, GEMINI_API_KEY_2, GEMINI_API_KEY_3 … (up to _10).
+ * Note: Google counts free-tier limits per Google Cloud project, so each key must come
+ * from a different project for the fallback to add capacity.
+ */
+function geminiKeys(): string[] {
+  const raw = [process.env["GEMINI_API_KEY"] ?? ""];
+  for (let i = 2; i <= 10; i++) raw.push(process.env[`GEMINI_API_KEY_${i}`] ?? "");
+  const keys = raw
+    .flatMap((v) => v.split(","))
+    .map((k) => k.trim())
+    .filter(Boolean);
+  return [...new Set(keys)];
+}
+
+// Keys that recently ran out (429) or were rejected, and when to try them again.
+const keyRestUntil = new Map<string, number>();
+const RATE_LIMIT_REST_MS = 60_000;
+const BAD_KEY_REST_MS = 60 * 60_000;
+
+function providers(): Provider[] {
   const lovable = process.env["LOVABLE_API_KEY"];
   if (lovable) {
-    return {
-      url: GATEWAY,
-      headers: { "Lovable-API-Key": lovable, "X-Lovable-AIG-SDK": "fetch" },
-      model: MODEL,
-    };
+    return [{ url: GATEWAY, headers: { "Lovable-API-Key": lovable, "X-Lovable-AIG-SDK": "fetch" }, model: MODEL }];
   }
+  const list: Provider[] = [];
   // A copy hosted elsewhere (Vercel) can borrow the Lovable site's AI through its relay.
   const proxyUrl = process.env["AI_PROXY_URL"];
   const proxySecret = process.env["AI_PROXY_SECRET"];
   if (proxyUrl && proxySecret) {
-    return {
+    list.push({
       url: `${proxyUrl.replace(/\/+$/, "")}/api/ai-proxy`,
       headers: { "x-ai-proxy-secret": proxySecret },
       model: MODEL,
-    };
+    });
   }
-  const gemini = process.env["GEMINI_API_KEY"];
-  if (gemini) {
-    return { url: GEMINI_ENDPOINT, headers: { Authorization: `Bearer ${gemini}` }, model: GEMINI_MODEL, direct: true };
+  const now = Date.now();
+  const keys = geminiKeys();
+  // Rested keys first, in their order; keys still resting go last as a final try.
+  const ready = keys.filter((k) => (keyRestUntil.get(k) ?? 0) <= now);
+  const resting = keys.filter((k) => (keyRestUntil.get(k) ?? 0) > now);
+  for (const key of [...ready, ...resting]) {
+    list.push({ url: GEMINI_ENDPOINT, headers: { Authorization: `Bearer ${key}` }, model: GEMINI_MODEL, direct: true, key });
   }
-  return null;
+  return list;
 }
 
 async function callGateway(body: Record<string, unknown>): Promise<string> {
-  const p = provider();
-  if (!p) throw new FriendlyAiError("AI provider not configured", 503);
+  const list = providers();
+  if (!list.length) throw new FriendlyAiError("AI provider not configured", 503);
 
-  const res = await fetch(p.url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...p.headers },
-    // Gemini 3 models on Google's API drop the old sampling knobs (temperature etc.).
-    body: JSON.stringify({ model: p.model, ...body, ...(p.direct ? { temperature: undefined } : {}) }),
-  });
-
-  if (res.status === 429) throw new FriendlyAiError("rate_limited", 429);
-  if (res.status === 402) throw new FriendlyAiError("no_credits", 402);
-  if (!res.ok) throw new FriendlyAiError(`upstream_${res.status}`, res.status);
-
-  const json = (await res.json()) as {
-    choices?: { message?: { content?: string } }[];
-  };
-  const text = json.choices?.[0]?.message?.content?.trim();
-  if (!text) throw new FriendlyAiError("empty_response", 502);
-  return text;
+  let lastError: FriendlyAiError | null = null;
+  for (const p of list) {
+    let res: Response;
+    try {
+      res = await fetch(p.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...p.headers },
+        // Gemini 3 models on Google's API drop the old sampling knobs (temperature etc.).
+        body: JSON.stringify({ model: p.model, ...body, ...(p.direct ? { temperature: undefined } : {}) }),
+      });
+    } catch {
+      lastError = new FriendlyAiError("network_error", 502);
+      continue;
+    }
+    if (res.ok) {
+      if (p.key) keyRestUntil.delete(p.key);
+      const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      const text = json.choices?.[0]?.message?.content?.trim();
+      if (text) return text;
+      lastError = new FriendlyAiError("empty_response", 502);
+      continue;
+    }
+    // Out of quota or a bad key → rest this key and move on to the next one.
+    if (p.key && (res.status === 429 || res.status === 401 || res.status === 403)) {
+      keyRestUntil.set(p.key, Date.now() + (res.status === 429 ? RATE_LIMIT_REST_MS : BAD_KEY_REST_MS));
+    }
+    if (res.status === 429) lastError = new FriendlyAiError("rate_limited", 429);
+    else if (res.status === 402) lastError = new FriendlyAiError("no_credits", 402);
+    else lastError = new FriendlyAiError(`upstream_${res.status}`, res.status);
+  }
+  throw lastError ?? new FriendlyAiError("AI provider not configured", 503);
 }
 
 /* ---------------- Travel companion chat ---------------- */

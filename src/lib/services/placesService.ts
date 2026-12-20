@@ -175,7 +175,7 @@ export async function geocodeJordan(
       const address = place.formattedAddress ?? "";
       return lat != null && lng != null
         && lat >= 29 && lat <= 33.6 && lng >= 34.8 && lng <= 39.7
-        && /\\bJordan\\b|الأردن|الاردن/i.test(address);
+        && /\bJordan\b|الأردن|الاردن/i.test(address);
     });
     const hit = hits[0];
     if (!hit?.location?.latitude || !hit.location.longitude || !hit.formattedAddress) return null;

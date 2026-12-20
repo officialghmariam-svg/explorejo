@@ -29,11 +29,11 @@ export const Route = createFileRoute("/")({
 });
 
 const discoveries = [
-  { title: { en: "History & Heritage", ar: "التاريخ والتراث" }, subtitle: { en: "Walk through stories carved in stone", ar: "امشِ بين حكايات محفورة بالحجر" }, image: petra, icon: Compass, size: "row-span-2 min-h-[340px]" },
-  { title: { en: "Nature & Adventure", ar: "الطبيعة والمغامرة" }, subtitle: { en: "Find your next outdoor escape", ar: "اكتشف مغامرتك القادمة بالطبيعة" }, image: ajloun, icon: Trees, size: "min-h-[164px]" },
-  { title: { en: "Local Food & Culture", ar: "الأكل والثقافة المحلية" }, subtitle: { en: "Taste the spirit of Jordan", ar: "تذوّق روح الأردن" }, image: romanTheater, icon: UtensilsCrossed, size: "min-h-[164px]" },
-  { title: { en: "Desert Wonders", ar: "عجائب الصحراء" }, subtitle: { en: "A different kind of quiet", ar: "هدوء وتجربة من نوع مختلف" }, image: wadirumBridge, icon: Mountain, size: "col-span-2 min-h-[190px]" },
-];
+  { titleKey: "historyHeritage", subtitleKey: "discoveryHistorySubtitle", image: petra, icon: Compass, size: "row-span-2 min-h-[340px]" },
+  { titleKey: "natureAdventure", subtitleKey: "discoveryNatureSubtitle", image: ajloun, icon: Trees, size: "min-h-[164px]" },
+  { titleKey: "localFoodCulture", subtitleKey: "discoveryFoodSubtitle", image: romanTheater, icon: UtensilsCrossed, size: "min-h-[164px]" },
+  { titleKey: "desertWonders", subtitleKey: "discoveryDesertSubtitle", image: wadirumBridge, icon: Mountain, size: "col-span-2 min-h-[190px]" },
+] as const;
 
 function Index() {
   const { t, tr } = useApp();
@@ -66,23 +66,23 @@ function Index() {
         <div className="flex items-end justify-between gap-3">
           <div className="space-y-1">
             <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">EXPLOREJO / DISCOVER</p>
-            <h2 id="discover-jordan-heading" className="text-2xl font-bold md:text-3xl">{tr({ en: "Discover Jordan", ar: "اكتشف الأردن" })}</h2>
-            <p className="text-xs leading-6 text-muted-foreground md:text-sm">{tr({ en: "Choose a feeling. We’ll help you find the place.", ar: "اختَر التجربة، وإحنا بنساعدك تلاقي المكان." })}</p>
+            <h2 id="discover-jordan-heading" className="text-2xl font-bold md:text-3xl">{t("discoverJordan")}</h2>
+            <p className="text-xs leading-6 text-muted-foreground md:text-sm">{t("discoveryIntro")}</p>
           </div>
           <Link to="/explore" className="hidden shrink-0 items-center gap-1 text-xs font-semibold text-accent transition-colors hover:text-foreground sm:inline-flex">
-            {tr({ en: "Explore places", ar: "استكشف الأماكن" })} <ArrowRight className="size-3.5" />
+            {t("exploreTitle")} <ArrowRight className="size-3.5" />
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3 md:gap-4">
-          {discoveries.map(({ title, subtitle, image, icon: Icon, size }, i) => (
-            <Link key={title.en} to="/explore" className={"perspective-card group relative overflow-hidden rounded-2xl border border-white/10 shadow-elegant " + size} style={{ animationDelay: String(i * 70) + "ms" }}>
+          {discoveries.map(({ titleKey, subtitleKey, image, icon: Icon, size }, i) => (
+            <Link key={titleKey} to="/explore" className={"perspective-card group relative overflow-hidden rounded-2xl border border-white/10 shadow-elegant " + size} style={{ animationDelay: String(i * 70) + "ms" }}>
               <div className="card-3d absolute inset-0">
-                <img src={image} alt={tr(title)} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                <img src={image} alt={t(titleKey)} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 space-y-1.5 p-3.5 md:p-5">
                   <span className="mb-1 inline-flex size-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md"><Icon className="size-4" /></span>
-                  <h3 className="text-sm font-bold text-white md:text-lg">{tr(title)}</h3>
-                  <p className="text-[10px] leading-relaxed text-white/75 md:text-xs">{tr(subtitle)}</p>
+                  <h3 className="text-sm font-bold text-white md:text-lg">{t(titleKey)}</h3>
+                  <p className="text-[10px] leading-relaxed text-white/75 md:text-xs">{t(subtitleKey)}</p>
                 </div>
               </div>
             </Link>
@@ -96,8 +96,8 @@ function Index() {
 
       <section className="space-y-4" aria-labelledby="trending-heading">
         <div className="flex items-end justify-between gap-3 px-5">
-          <div><p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">PLACES TO REMEMBER</p><h2 id="trending-heading" className="text-xl font-bold">{t("trending")}</h2></div>
-          <Link to="/scan" className="inline-flex items-center gap-1 text-xs font-semibold text-accent">{tr({ en: "Explore with Smart Scan", ar: "اكتشف بالمسح الذكي" })} <ArrowRight className="size-3.5" /></Link>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">{t("placesToRemember").toUpperCase()}</p><h2 id="trending-heading" className="text-xl font-bold">{t("trending")}</h2></div>
+          <Link to="/scan" className="inline-flex items-center gap-1 text-xs font-semibold text-accent">{t("discoverWithScan")} <ArrowRight className="size-3.5" /></Link>
         </div>
         <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pb-3">
           {landmarks.map((l) => (

@@ -20,12 +20,7 @@ export const Route = createFileRoute("/explore")({
   component: Explore,
 });
 
-const suggestions = [
-  { en: "Tourist attractions", ar: "معالم سياحية" },
-  { en: "Restaurants in Amman", ar: "مطاعم في عمّان" },
-  { en: "Hotels in Petra", ar: "فنادق في البتراء" },
-  { en: "Cafes in Aqaba", ar: "كافيهات في العقبة" },
-];
+const suggestions = ["suggestedTouristAttractions", "suggestedRestaurantsAmman", "suggestedHotelsPetra", "suggestedCafesAqaba"] as const;
 
 function Explore() {
   const { t, tr, recordSearch } = useApp();
@@ -68,14 +63,14 @@ function Explore() {
       </form>
 
       <div className="flex flex-wrap gap-2">
-        {suggestions.map((suggestion) => (
+        {suggestions.map((suggestionKey) => (
           <button
-            key={suggestion.en}
+            key={suggestionKey}
             type="button"
-            onClick={() => submit(tr(suggestion))}
+            onClick={() => submit(t(suggestionKey))}
             className="rounded-full border border-border bg-card/70 px-3 py-2 text-xs transition-all hover:-translate-y-0.5 hover:border-accent hover:text-accent"
           >
-            {tr(suggestion)}
+            {t(suggestionKey)}
           </button>
         ))}
       </div>

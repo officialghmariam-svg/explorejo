@@ -13,6 +13,7 @@ const langs: Record<string, string> = {
   id: "Indonesian (Bahasa Indonesia)",
   sw: "Swahili (Kiswahili, Kenya)",
   fa: "Persian (Farsi, Iran)",
+  tr: "Turkish",
 };
 
 const entries = Object.entries(dict).map(([k, v]) => [k, v.en] as const);
@@ -28,7 +29,7 @@ async function translate(code: string, name: string, part: (readonly [string, st
       Authorization: `Bearer ${process.env["GEMINI_API_KEY"]}`,
     },
     body: JSON.stringify({
-      model: "gemini-3.6-flash",
+      model: process.env["GEMINI_TRANSLATION_MODEL"] || "gemini-3.5-flash-lite",
       messages: [
         {
           role: "user",

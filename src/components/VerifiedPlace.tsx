@@ -13,10 +13,6 @@ export function useVerifiedPlace(name: string, area: string): State & { mapsUrl:
   useEffect(() => {
     let alive = true;
     const job = verifyPlace(name, area);
-    if (!job) {
-      setState({ status: "unavailable" });
-      return;
-    }
     setState({ status: "checking" });
     void job
       .then((place) => alive && setState(place ? { status: "found", place } : { status: "missing" }))

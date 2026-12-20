@@ -24,7 +24,7 @@ export type PlaceResult = {
   source: "google" | "curated";
 };
 
-export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "unconfigured" | "unavailable" };
+export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "empty" | "unconfigured" | "unavailable" };
 
 const JORDAN_BOUNDS = { minLat: 29, maxLat: 33.6, minLng: 34.8, maxLng: 39.7 };
 
@@ -93,7 +93,7 @@ function mapPlace(raw: RawPlace): PlaceResult {
 
 /** Google Places Text Search restricted to Jordan. Unverified fallback data is never returned as a live place. */
 export async function searchPlaces(query: string, category?: string): Promise<PlacesOutcome> {
-  if (query.trim().length < 2) return { results: [], source: "unavailable" };
+  if (query.trim().length < 2) return { results: [], source: "empty" };
   try {
     const response = await lookupGooglePlaces({
       data: { mode: "search", query: query.trim(), context: category },
@@ -104,7 +104,7 @@ export async function searchPlaces(query: string, category?: string): Promise<Pl
       .map(mapPlace);
     return results.length
       ? { results, source: "google" }
-      : { results: [], source: "unavailable" };
+      : { results: [], source: "empty" };
   } catch {
     return { results: [], source: "unavailable" };
   }

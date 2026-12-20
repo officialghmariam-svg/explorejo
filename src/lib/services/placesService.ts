@@ -164,17 +164,26 @@ export async function geocodeJordan(
         "X-Goog-Api-Key": key,
         "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.location",
       },
-      body: JSON.stringify({ textQuery: `${query}, Jordan`, regionCode: "JO", maxResultCount: 1 }),
+      body: JSON.stringify({ textQuery: `${query}, Jordan`, regionCode: "JO", maxResultCount: 5 }),
+      signal: AbortSignal.timeout(7_000),
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { places?: RawPlace[] };
-    const hit = json.places?.[0];
-    if (!hit?.location?.latitude) return null;
+    const hits = (json.places ?? []).filter((place) => {
+      const lat = place.location?.latitude;
+      const lng = place.location?.longitude;
+      const address = place.formattedAddress ?? "";
+      return lat != null && lng != null
+        && lat >= 29 && lat <= 33.6 && lng >= 34.8 && lng <= 39.7
+        && /\\bJordan\\b|الأردن|الاردن/i.test(address);
+    });
+    const hit = hits[0];
+    if (!hit?.location?.latitude || !hit.location.longitude || !hit.formattedAddress) return null;
     return {
       name: hit.displayName?.text ?? query,
       lat: Number(hit.location.latitude),
-      lng: Number(hit.location.longitude ?? 35.9),
-      city: cityOf(hit.formattedAddress ?? "Jordan"),
+      lng: Number(hit.location.longitude),
+      city: cityOf(hit.formattedAddress),
     };
   } catch {
     return null;

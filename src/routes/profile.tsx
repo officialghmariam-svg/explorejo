@@ -44,6 +44,7 @@ function Profile() {
     savedItineraries,
     removeItinerary,
     scans,
+    searches,
   } = useApp();
 
   return (
@@ -156,6 +157,27 @@ function Profile() {
             </Button>
           </div>
           </>
+        )}
+      </section>
+
+      <section className="space-y-2 rounded-2xl border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold">{t("searchHistory")}</h2>
+        {searches.length === 0 ? (
+          <p className="text-xs text-muted-foreground">{t("noSearchHistory")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {searches.slice(0, 20).map((entry) => (
+              <li key={entry.id} className="flex items-center gap-2 text-xs">
+                <span className="min-w-0 flex-1 truncate">{entry.query}</span>
+                <Badge variant="secondary">
+                  {t(entry.kind === "place" ? "searchPlace" : entry.kind === "trip" ? "searchTrip" : entry.kind === "transit" ? "searchTransit" : "searchAssistant")}
+                </Badge>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {new Date(entry.at).toLocaleDateString(lang === "ar" ? "ar-JO" : "en-GB")}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

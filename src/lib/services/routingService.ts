@@ -46,9 +46,9 @@ const r2 = (n: number) => Number(n.toFixed(2));
 
 type Point = { lat: number; lng: number; city?: string; label: string };
 
-function toPoint(value: string, coords?: string | null): Point | null {
+function toPoint(value: string, coords?: string | null, allowCurated = true): Point | null {
   const parsed = coords ? parseCoords(coords) : null;
-  const place: Place | null = resolvePlace(value);
+  const place: Place | null = allowCurated ? resolvePlace(value) : null;
   if (parsed) return { ...parsed, city: place?.city, label: place?.name.en ?? value };
   if (place) return { lat: place.lat, lng: place.lng, city: place.city, label: place.name.en };
   return null;
@@ -152,10 +152,11 @@ function carOption(km: number, minutes: number): TravelOption {
 export async function travelPlan(
   from: { label: string; coords?: string | null },
   to: { label: string; coords?: string | null },
+  options: { requireGooglePlaces?: boolean } = {},
 ): Promise<TravelPlan> {
   const mapsUrl = mapsDirectionsUrl(to.label, from.label);
-  let a = toPoint(from.label, from.coords);
-  let b = toPoint(to.label, to.coords);
+  let a = toPoint(from.label, from.coords, !options.requireGooglePlaces);
+  let b = toPoint(to.label, to.coords, !options.requireGooglePlaces);
 
   if (!a) {
     const hit = await geocodeJordan(from.label);

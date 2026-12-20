@@ -29,7 +29,8 @@ export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "unavai
 const API = "https://places.googleapis.com/v1";
 
 function apiKey(): string | undefined {
-  const key = import.meta.env["VITE_GOOGLE_PLACES_API_KEY"] as string | undefined;
+  const clientEnv = import.meta.env as ImportMetaEnv & Record<string, string | undefined>;
+  const key = clientEnv["GOOGLE_PLACES_API_KEY_vite"] ?? clientEnv["VITE_GOOGLE_PLACES_API_KEY"];
   return key && key.trim().length > 10 ? key.trim() : undefined;
 }
 

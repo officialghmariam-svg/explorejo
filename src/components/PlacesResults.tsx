@@ -68,9 +68,7 @@ export function PlacesResults({ query, category }: { query: string; category?: s
       <section className="rounded-2xl border border-border bg-card p-4">
         <p className="text-sm font-semibold">{t("googlePlacesUnavailable")}</p>
         <p className="mt-1 text-xs leading-6 text-muted-foreground">
-          requestFailed
-            ? t("placesApiUnavailable")
-            : t("placesNotFound")}
+          {requestFailed ? t("placesApiUnavailable") : t("placesNotFound")}
         </p>
       </section>
     );

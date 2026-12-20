@@ -34,9 +34,9 @@ export const lookupGooglePlaces = createServerFn({ method: "POST" })
     if (!key) return { configured: false, places: [] as GooglePlace[] };
 
     const textQuery = data.mode === "search"
-      ? `${data.query} ${data.context ?? ""} in Jordan`.replace(/\\s+/g, " ").trim()
+      ? `${data.query} ${data.context ?? ""} in Jordan`.replace(/\s+/g, " ").trim()
       : data.mode === "verify"
-        ? `${data.query}, ${data.context ?? "Jordan"}, Jordan`.replace(/\\s+/g, " ").trim()
+        ? `${data.query}, ${data.context ?? "Jordan"}, Jordan`.replace(/\s+/g, " ").trim()
         : `${data.query}, Jordan`;
 
     const fieldMask = data.mode === "search"

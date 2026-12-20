@@ -136,7 +136,7 @@ function ContextPanel() {
 }
 
 function Assistant() {
-  const { t, tr, lang, deleteChat } = useApp();
+  const { t, tr, lang, deleteChat, recordSearch } = useApp();
   const { q } = Route.useSearch();
   const greeting =
     lang === "en"
@@ -221,8 +221,11 @@ function Assistant() {
   };
 
   const submit = (text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    recordSearch(clean, "assistant");
     setInput("");
-    void send(text);
+    void send(clean);
   };
 
   return (

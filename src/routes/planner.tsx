@@ -101,7 +101,7 @@ function FoodStop({
 }
 
 function Planner() {
-  const { t, tr, lang, saveItinerary, savedItineraries, setActiveItinerary } = useApp();
+  const { t, tr, lang, saveItinerary, savedItineraries, setActiveItinerary, recordSearch } = useApp();
   const [step, setStep] = useState(1);
   const [range, setRange] = useState<DateRange | undefined>();
   const [budget, setBudget] = useState("");
@@ -143,6 +143,7 @@ function Planner() {
 
   const run = async () => {
     if (!dayCount || !totalBudgetValue || !range?.from) return;
+    recordSearch(`${dayCount} days · ${picked.join(", ")}`, "trip");
     setLoading(true);
     setTransportCost(null);
     try {

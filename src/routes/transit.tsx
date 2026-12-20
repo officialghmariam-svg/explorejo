@@ -292,7 +292,7 @@ function AdviceView({ advice, from, to }: { advice: TransitAdvice; from: string;
 }
 
 function Transit() {
-  const { t, tr, lang } = useApp();
+  const { t, tr, lang, recordSearch } = useApp();
   const [from, setFrom] = useState(popularRoutes[0].from);
   const [to, setTo] = useState(popularRoutes[0].to);
   const [asked, setAsked] = useState<{ from: string; to: string } | null>(null);
@@ -315,6 +315,7 @@ function Transit() {
     setFrom(fa);
     setTo(fb);
     setAsked({ from: fa, to: fb });
+    recordSearch(`${fa} → ${fb}`, "transit");
     setLoading(true);
     setAdvice(null);
     setFallback(null);

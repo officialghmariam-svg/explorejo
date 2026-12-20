@@ -14,16 +14,16 @@ import { featuredPlaces, searchPlaces, type PlaceResult } from "@/lib/services/p
  */
 export function PlacesResults({ query, category }: { query: string; category?: string }) {
   const { t } = useApp();
-  const [items, setItems] = useState<PlaceResult[]>(() => featuredPlaces().slice(0, 6));
-  const [source, setSource] = useState<"google" | "mock">("mock");
+  const [items, setItems] = useState<PlaceResult[]>([]);
+  const [source, setSource] = useState<"google" | "unavailable">("unavailable");
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) {
-      setItems(featuredPlaces().slice(0, 12));
-      setSource("mock");
+      setItems([]);
+      setSource("unavailable");
       setLoading(false);
       return;
     }
@@ -49,10 +49,10 @@ export function PlacesResults({ query, category }: { query: string; category?: s
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">
-          {source === "google" ? t("livePlaces") : t("curatedPlaces")}
+          {source === "google" ? t("livePlaces") : t("googlePlacesUnavailable")}
         </h2>
         <Badge variant="secondary" className="text-[10px]">
-          {source === "google" ? "Google" : t("estimated")}
+          {source === "google" ? "Google" : t("unavailable")}
         </Badge>
         {loading && <span className="text-[11px] text-accent">{t("searching")}</span>}
       </div>

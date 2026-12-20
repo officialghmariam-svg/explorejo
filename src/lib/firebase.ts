@@ -5,6 +5,7 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInAnonymously,
   signInWithPopup,
   signOut,
   updateProfile,
@@ -46,18 +47,24 @@ export function db(): Firestore {
   return getFirestore(firebaseApp());
 }
 
-export type CloudUser = { uid: string; name: string; email: string };
+export type CloudUser = { uid: string; name: string; email: string; guest: boolean };
 
 function toCloudUser(u: FirebaseUser): CloudUser {
   return {
     uid: u.uid,
     name: u.displayName || u.email?.split("@")[0] || "Explorer",
     email: u.email ?? "",
+    guest: u.isAnonymous,
   };
 }
 
 export function watchAuth(cb: (u: CloudUser | null) => void): () => void {
   return onAuthStateChanged(auth(), (u) => cb(u ? toCloudUser(u) : null));
+}
+
+export async function cloudGuest(): Promise<CloudUser> {
+  const cred = await signInAnonymously(auth());
+  return toCloudUser(cred.user);
 }
 
 export async function cloudLogin(email: string, password: string): Promise<CloudUser> {
@@ -122,8 +129,9 @@ export function authErrorMessage(err: unknown): { en: string; ar: string } {
  *   users/{uid}/data/scans   → { scans }
  *   users/{uid}/data/chats   → { chatSessions }
  *   users/{uid}/data/notifications → { readIds }
+ *   users/{uid}/data/searches → { searches }
  */
-export type CloudPart = "prefs" | "trips" | "scans" | "chats" | "notifications";
+export type CloudPart = "prefs" | "trips" | "scans" | "chats" | "notifications" | "searches";
 
 /** Firestore rejects `undefined`; a JSON round-trip drops those fields. */
 function clean<T>(v: T): T {

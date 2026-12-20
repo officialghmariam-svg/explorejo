@@ -42,11 +42,12 @@ export const Route = createFileRoute("/explore")({
 });
 
 function Explore() {
-  const { t, tr } = useApp();
+  const { t, tr, recordSearch } = useApp();
   const [view, setView] = useState<"grid" | "map">("grid");
   const [price, setPrice] = useState<0 | 1 | 2 | 3>(0);
   const [sort, setSort] = useState<"rating" | "proximity">("rating");
   const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
   const [aiFinds, setAiFinds] = useState<LocalFind[]>([]);
   const [searching, setSearching] = useState(false);
   const [aiSource, setAiSource] = useState<"ai" | "fallback" | null>(null);
@@ -100,13 +101,14 @@ function Explore() {
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { setSubmittedQuery(query); recordSearch(query, "place"); } }}
           placeholder={t("searchPlaceholder")}
           aria-label={t("searchLabel")}
           className="h-11 rounded-full ps-9 pe-9"
         />
         {query && (
           <button
-            onClick={() => setQuery("")}
+            onClick={() => { setQuery(""); setSubmittedQuery(""); }}
             aria-label={t("clearChat")}
             className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           >

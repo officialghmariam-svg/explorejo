@@ -14,6 +14,7 @@ import { isLangCode, langDef, setActiveUiLang, type LangCode } from "@/lib/langu
 import { loadSfxPreference, setSfxEnabled } from "@/lib/sfx";
 import {
   cloudGoogleLogin,
+  cloudGuest,
   cloudLogin,
   cloudLogout,
   cloudSignup,
@@ -372,6 +373,7 @@ export type ScanRecord = {
 export type ChatTurn = { id: string; role: "user" | "assistant"; content: string; fallback?: boolean };
 
 export type ChatSession = { id: string; title: string; at: number; lang: Lang; messages: ChatTurn[] };
+export type SearchRecord = { id: string; query: string; kind: "place" | "trip" | "transit" | "assistant"; at: number };
 
 export type Coords = { lat: number; lng: number };
 export type LocationStatus = "idle" | "granted" | "denied" | "unavailable";
@@ -406,6 +408,8 @@ type AppState = {
   continueAsGuest: () => void;
   logout: () => void;
   scans: ScanRecord[];
+  searches: SearchRecord[];
+  recordSearch: (query: string, kind: SearchRecord["kind"]) => void;
   recordScan: (record: Omit<ScanRecord, "id" | "at">) => ScanRecord;
   activeScan: ScanRecord | null;
   setActiveScan: (s: ScanRecord | null) => void;
@@ -436,6 +440,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [savedItineraries, setSaved] = useState<Itinerary[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [scans, setScans] = useState<ScanRecord[]>([]);
+  const [searches, setSearches] = useState<SearchRecord[]>([]);
   const [activeScan, setActiveScan] = useState<ScanRecord | null>(null);
   const [activeItinerary, setActiveItinerary] = useState<Itinerary | null>(null);
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
@@ -455,6 +460,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           savedItineraries?: Itinerary[];
           user?: User | null;
           scans?: ScanRecord[];
+          searches?: SearchRecord[];
           activeItinerary?: Itinerary | null;
           chatSessions?: ChatSession[];
         };
@@ -464,6 +470,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (parsed.savedItineraries) setSaved(parsed.savedItineraries);
         if (parsed.user) setUser(parsed.user);
         if (parsed.scans) setScans(parsed.scans.filter((s) => s && s.landmarkId));
+        if (parsed.searches) setSearches(parsed.searches.filter((s) => s && s.query).slice(0, 100));
         if (parsed.activeItinerary) setActiveItinerary(parsed.activeItinerary);
         if (parsed.chatSessions) setChatSessions(parsed.chatSessions.filter((c) => c && c.id));
       }
@@ -487,6 +494,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           savedItineraries,
           user,
           scans,
+          searches,
           activeItinerary,
           chatSessions,
         }),
@@ -494,13 +502,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       /* storage full or unavailable */
     }
-  }, [hydrated, uiLang, sfx, theme, savedItineraries, user, scans, activeItinerary, chatSessions]);
+  }, [hydrated, uiLang, sfx, theme, savedItineraries, user, scans, searches, activeItinerary, chatSessions]);
 
   /* ---------- Cloud sync (Firebase) ---------- */
   // uid whose cloud data has been loaded; saving starts only after that, so we never overwrite cloud data with an empty state.
   const [cloudUid, setCloudUid] = useState<string | null>(null);
-  const latest = useRef({ uiLang, theme, savedItineraries, activeItinerary, scans, chatSessions });
-  latest.current = { uiLang, theme, savedItineraries, activeItinerary, scans, chatSessions };
+  const latest = useRef({ uiLang, theme, savedItineraries, activeItinerary, scans, searches, chatSessions });
+  latest.current = { uiLang, theme, savedItineraries, activeItinerary, scans, searches, chatSessions };
 
   useEffect(() => {
     if (!hydrated || !firebaseEnabled) return;
@@ -510,13 +518,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUser((prev) => (prev && !prev.guest ? null : prev));
         return;
       }
-      setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
+      setUser({ name: cu.name, email: cu.email, guest: cu.guest, uid: cu.uid });
       try {
-        const [prefs, trips, scanDoc, chats] = await Promise.all([
+        const [prefs, trips, scanDoc, chats, searchDoc] = await Promise.all([
           loadPart<{ lang?: string; theme?: Theme }>(cu.uid, "prefs"),
           loadPart<{ savedItineraries?: Itinerary[]; activeItinerary?: Itinerary | null }>(cu.uid, "trips"),
           loadPart<{ scans?: ScanRecord[] }>(cu.uid, "scans"),
           loadPart<{ chatSessions?: ChatSession[] }>(cu.uid, "chats"),
+          loadPart<{ searches?: SearchRecord[] }>(cu.uid, "searches"),
         ]);
         if (prefs?.lang && isLangCode(prefs.lang)) setUiLang(prefs.lang);
         if (prefs?.theme) setTheme(prefs.theme);
@@ -527,6 +536,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         if (scanDoc) setScans((scanDoc.scans ?? []).filter((x) => x && x.landmarkId));
         if (chats) setChatSessions((chats.chatSessions ?? []).filter((c) => c && c.id));
+        if (searchDoc) setSearches((searchDoc.searches ?? []).filter((s) => s && s.query).slice(0, 100));
       } catch (err) {
         console.error("[cloud] load failed", err);
       }
@@ -563,6 +573,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [scans],
   );
   useCloudSave("chats", () => ({ chatSessions: latest.current.chatSessions }), [chatSessions]);
+  useCloudSave("searches", () => ({ searches: latest.current.searches }), [searches]);
 
   useEffect(() => {
     const el = document.documentElement;
@@ -642,13 +653,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const cu = await cloudGoogleLogin();
         setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
       },
-      continueAsGuest: () => setUser({ name: "Guest Explorer", email: "", guest: true }),
+      continueAsGuest: () => {
+        if (firebaseEnabled) {
+          cloudGuest().then((cu) => setUser({ name: cu.name, email: cu.email, guest: true, uid: cu.uid }))
+            .catch((err) => { console.error("[cloud] anonymous guest sign-in failed", err); setUser({ name: "Guest Explorer", email: "", guest: true }); });
+        } else setUser({ name: "Guest Explorer", email: "", guest: true });
+      },
       logout: () => {
         if (firebaseEnabled && user?.uid) {
           // Stop syncing first, then clear this account's data from the device.
           setCloudUid(null);
           setSaved([]);
           setScans([]);
+          setSearches([]);
           setChatSessions([]);
           setActiveItinerary(null);
           setActiveScan(null);
@@ -658,6 +675,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUser(null);
       },
       scans,
+      searches,
+      recordSearch: (query, kind) => {
+        const clean = query.trim();
+        if (clean.length < 2) return;
+        const entry: SearchRecord = { id: `${kind}-${Date.now()}`, query: clean.slice(0, 160), kind, at: Date.now() };
+        setSearches((prev) => [entry, ...prev.filter((x) => !(x.kind === kind && x.query.toLowerCase() === clean.toLowerCase()))].slice(0, 100));
+      },
       recordScan: (record) => {
         const entry: ScanRecord = {
           ...record,
@@ -702,6 +726,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       savedItineraries,
       user,
       scans,
+      searches,
       activeScan,
       activeItinerary,
       chatSessions,

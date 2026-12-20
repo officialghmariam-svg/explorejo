@@ -21,10 +21,10 @@ export type PlaceResult = {
   mapsUrl: string;
   website?: string | null;
   phone?: string | null;
-  source: "google" | "mock";
+  source: "google" | "unavailable";
 };
 
-export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "mock" };
+export type PlacesOutcome = { results: PlaceResult[]; source: "google" | "unavailable" };
 
 const API = "https://places.googleapis.com/v1";
 
@@ -98,22 +98,24 @@ function mapPlace(raw: RawPlace): PlaceResult {
     reviewCount: Number(raw.userRatingCount ?? 0),
     priceLevel: priceOf(raw.priceLevel),
     openNow: raw.currentOpeningHours?.openNow ?? null,
-    lat: Number(raw.location?.latitude ?? 31.95),
-    lng: Number(raw.location?.longitude ?? 35.93),
+    lat: Number(raw.location?.latitude),
+    lng: Number(raw.location?.longitude),
     photoUrl: photoUrl(raw.photos?.[0]?.name),
     types: raw.types ?? [],
-    mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}`)}`,
+    mapsUrl: raw.location?.latitude != null && raw.location?.longitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${raw.location.latitude},${raw.location.longitude}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}`)}`,
     website: raw.websiteUri ?? null,
     phone: raw.nationalPhoneNumber ?? null,
     source: "google",
   };
 }
 
-/** Google Places Text Search restricted to Jordan, with curated fallback. */
+/** Google Places Text Search restricted to Jordan. Unverified fallback data is never returned as a live place. */
 export async function searchPlaces(query: string, category?: string): Promise<PlacesOutcome> {
   const key = apiKey();
   const textQuery = `${query} ${category ?? ""} in Jordan`.replace(/\s+/g, " ").trim();
-  if (!key) return { results: mockSearch(query, category), source: "mock" };
+  if (!key) return { results: [], source: "unavailable" };
   try {
     const res = await fetch(`${API}/places:searchText`, {
       method: "POST",
@@ -134,11 +136,11 @@ export async function searchPlaces(query: string, category?: string): Promise<Pl
     });
     if (!res.ok) throw new Error(`places_${res.status}`);
     const json = (await res.json()) as { places?: RawPlace[] };
-    const results = (json.places ?? []).map(mapPlace).filter((p) => p.name);
-    if (!results.length) return { results: mockSearch(query, category), source: "mock" };
+    const results = (json.places ?? []).filter((p) => p.location?.latitude != null && p.location?.longitude != null && p.formattedAddress && p.displayName?.text).map(mapPlace).filter((p) => p.name);
+    if (!results.length) return { results: [], source: "unavailable" };
     return { results, source: "google" };
   } catch {
-    return { results: mockSearch(query, category), source: "mock" };
+    return { results: [], source: "unavailable" };
   }
 }
 

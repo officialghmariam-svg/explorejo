@@ -49,14 +49,16 @@ export async function buildItinerary(
   // Apply the same Google Places gate to AI and offline/fallback itineraries.
   // AI-provided or bundled coordinates are never trusted for itinerary maps.
   const verifiedDays = await Promise.all(outcome.itinerary.plan.map(async (day) => {
-    const lookup = verifyPlace(day.place, "Jordan");
-    if (!lookup) return { ...day, coords: "" };
-    const verified = await lookup;
-    return {
-      ...day,
-      place: verified?.name ?? day.place,
-      coords: verified ? `${verified.lat},${verified.lng}` : "",
-    };
+    try {
+      const verified = await verifyPlace(day.place, "Jordan");
+      return {
+        ...day,
+        place: verified?.name ?? day.place,
+        coords: verified ? `${verified.lat},${verified.lng}` : "",
+      };
+    } catch {
+      return { ...day, coords: "" };
+    }
   }));
 
   return {

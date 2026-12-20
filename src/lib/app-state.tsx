@@ -69,6 +69,7 @@ export const dict: Dict = {
   checkingGooglePlace: { en: "Checking this place on Google Places…", ar: "نتحقق من المكان عبر Google Places…" },
   googlePlaceNotConfirmed: { en: "No matching Google Places listing was found. Treat this suggestion as unconfirmed.", ar: "لم نعثر على نتيجة مطابقة في Google Places. اعتبر هذا الاقتراح غير مؤكد." },
   googlePlacesNotConfigured: { en: "Google Places verification is unavailable. This suggestion is not verified.", ar: "التحقق من Google Places غير متاح. هذا الاقتراح غير موثّق." },
+  visionNotVerified: { en: "We could not confidently match this image to a landmark in the ExploreJO catalogue. No history, location, visitor tips or audio guide are shown for an unconfirmed image.", ar: "ما قدرنا نطابق الصورة بثقة مع معلم في دليل ExploreJO. لذلك ما بنعرض تاريخ أو موقع أو نصائح زيارة أو دليل صوتي لصورة غير مؤكدة." },
   discoveryIntro: { en: "Choose a feeling. We’ll help you find the place.", ar: "اختَر التجربة، وإحنا بنساعدك تلاقي المكان." },
   discoveryHistorySubtitle: { en: "Walk through stories carved in stone", ar: "امشِ بين حكايات محفورة بالحجر" },
   discoveryNatureSubtitle: { en: "Find your next outdoor escape", ar: "اكتشف مغامرتك القادمة بالطبيعة" },

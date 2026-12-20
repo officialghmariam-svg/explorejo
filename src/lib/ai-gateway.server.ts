@@ -280,7 +280,7 @@ function fallbackVision(lang: "en" | "ar"): VisionResult {
     description: lang === "ar" ? ar : en,
     architecturalFeatures: [],
     tips: [],
-    suggestedMinutes: 45,
+    suggestedMinutes: 0,
     source: "fallback",
   };
 }
@@ -333,11 +333,11 @@ export async function runVision(imageDataUrl: string, lang: "en" | "ar", uiLang?
       location: entry?.location ?? "Not verified",
       historicalPeriod: entry?.period ?? "Not verified",
       description: entry ? String(raw.description ?? "") : "This image could not be matched to a landmark in the ExploreJO catalogue. No location or historical details are confirmed.",
-      architecturalFeatures: Array.isArray(raw.architecturalFeatures)
+      architecturalFeatures: entry && Array.isArray(raw.architecturalFeatures)
         ? raw.architecturalFeatures.map(String).slice(0, 6)
         : [],
-      tips: Array.isArray(raw.tips) ? raw.tips.map(String).slice(0, 6) : [],
-      suggestedMinutes: Number(raw.suggestedMinutes ?? 45) || 45,
+      tips: entry && Array.isArray(raw.tips) ? raw.tips.map(String).slice(0, 6) : [],
+      suggestedMinutes: entry ? (Number(raw.suggestedMinutes ?? 45) || 45) : 0,
       source: "ai",
     };
   } catch {

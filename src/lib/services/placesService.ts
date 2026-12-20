@@ -316,7 +316,7 @@ export function verifyPlace(name: string, area: string): Promise<VerifiedPlace |
         },
         body: JSON.stringify({ textQuery, regionCode: "JO", maxResultCount: 3 }),
       });
-      if (!res.ok) return null;
+      if (!res.ok) throw new Error(`google_places_${res.status}`);
       const json = (await res.json()) as { places?: RawPlace[] };
       const words = (value: string) => value.toLowerCase()
         .normalize("NFKD")
@@ -355,10 +355,11 @@ export function verifyPlace(name: string, area: string): Promise<VerifiedPlace |
         lng,
         mapsUrl: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}&query_place_id=${hit.id}`,
       };
-    } catch {
-      return null;
+    } catch (error) {
+      throw error instanceof Error ? error : new Error("google_places_unavailable");
     }
   })();
   verifyCache.set(textQuery, job);
+  void job.catch(() => verifyCache.delete(textQuery));
   return job;
 }

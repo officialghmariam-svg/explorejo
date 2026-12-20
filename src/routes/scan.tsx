@@ -175,7 +175,10 @@ function Scan() {
     }
   };
 
-  const narration = result
+  const isVerifiedResult = Boolean(
+    result && result.source === "ai" && result.landmarkId !== "unknown" && result.confidence >= 0.45,
+  );
+  const narration = result && isVerifiedResult
     ? [
         result.landmarkName,
         result.historicalPeriod,
@@ -186,6 +189,7 @@ function Scan() {
     : "";
 
   const toggleAudio = () => {
+    if (!isVerifiedResult || !narration) return;
     if (speaking) {
       stopSpeaking();
       setSpeaking(false);
@@ -354,31 +358,44 @@ function Scan() {
           <section className="animate-rise space-y-4 rounded-3xl border border-border bg-card p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-accent">{t("identified")}</p>
-                <h2 className="text-xl font-bold">{result.landmarkName}</h2>
-                <p className="text-xs text-muted-foreground">
-                  {result.landmarkNameAr} · {result.location}
+                <p className="text-[11px] uppercase tracking-wider text-accent">
+                  {isVerifiedResult ? t("identified") : t("notIdentified")}
                 </p>
+                <h2 className="text-xl font-bold">
+                  {isVerifiedResult ? result.landmarkName : t("notIdentified")}
+                </h2>
+                {isVerifiedResult && (
+                  <p className="text-xs text-muted-foreground">
+                    {result.landmarkNameAr} · {result.location}
+                  </p>
+                )}
               </div>
               <Badge variant="secondary" className="shrink-0 text-[10px]">
-                {result.source === "ai" ? t("poweredByAi") : t("offlineAnswer")}
+                {isVerifiedResult ? t("poweredByAi") : t("notIdentified")}
               </Badge>
             </div>
 
-            <div className="flex flex-wrap gap-2 text-[11px]">
-              <Badge variant="outline">{result.category}</Badge>
-              <Badge variant="outline">{result.historicalPeriod}</Badge>
-              <Badge variant="outline" className="gap-1">
-                <Clock className="size-3" /> {result.suggestedMinutes} {t("min")}
-              </Badge>
-            </div>
-
-            <p className="text-sm leading-relaxed text-muted-foreground">{result.description}</p>
-            {result.source === "ai" && result.landmarkId !== "unknown" && result.confidence >= 0.45 && (
+            {isVerifiedResult ? (
+              <>
+                <div className="flex flex-wrap gap-2 text-[11px]">
+                  <Badge variant="outline">{result.category}</Badge>
+                  <Badge variant="outline">{result.historicalPeriod}</Badge>
+                  <Badge variant="outline" className="gap-1">
+                    <Clock className="size-3" /> {result.suggestedMinutes} {t("min")}
+                  </Badge>
+                </div>
+                <p className="text-sm leading-relaxed text-muted-foreground">{result.description}</p>
+              </>
+            ) : (
+              <p className="rounded-xl border border-dashed border-amber-500/40 p-3 text-sm leading-relaxed text-amber-700 dark:text-amber-300">
+                {t("visionNotVerified")}
+              </p>
+            )}
+            {isVerifiedResult && (
               <ScanPlaceVerification name={result.landmarkName} area={result.location} />
             )}
 
-            {result.architecturalFeatures.length > 0 && (
+            {isVerifiedResult && result.architecturalFeatures.length > 0 && (
               <div className="space-y-1.5">
                 <p className="flex items-center gap-1.5 text-xs font-semibold">
                   <Sparkles className="size-3.5 text-accent" /> {t("architecture")}
@@ -393,7 +410,7 @@ function Scan() {
               </div>
             )}
 
-            {result.tips.length > 0 && (
+            {isVerifiedResult && result.tips.length > 0 && (
               <div className="space-y-1.5">
                 <p className="flex items-center gap-1.5 text-xs font-semibold">
                   <Info className="size-3.5 text-accent" /> {t("tips")}
@@ -409,18 +426,23 @@ function Scan() {
             )}
 
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className="rounded-full" onClick={toggleAudio}>
-                {speaking ? <Square className="size-4" /> : <Volume2 className="size-4" />}
-                {speaking ? t("stopAudio") : t("audioGuide")}
-              </Button>
+              {isVerifiedResult && (
+                <Button variant="outline" className="rounded-full" onClick={toggleAudio}>
+                  {speaking ? <Square className="size-4" /> : <Volume2 className="size-4" />}
+                  {speaking ? t("stopAudio") : t("audioGuide")}
+                </Button>
+              )}
               <Button asChild className="rounded-full">
                 <Link
                   to="/assistant"
                   search={{
-                    q:
-                      lang === "en"
-                        ? `Tell me more about ${result.landmarkName} and what to do nearby.`
-                        : `احكيلي أكثر عن ${result.landmarkName} وشو أعمل بالقرب منها.`,
+                    q: isVerifiedResult
+                      ? (lang === "en"
+                          ? `Tell me more about ${result.landmarkName} and what to do nearby.`
+                          : `احكيلي أكثر عن ${result.landmarkName} وشو أعمل بالقرب منها.`)
+                      : (lang === "en"
+                          ? "My photo could not be identified. How can I recognise this place safely?"
+                          : "ما قدرنا نحدد الصورة. كيف أقدر أتعرف على المكان بطريقة صحيحة؟"),
                   }}
                 >
                   <MessageSquareText className="size-4" /> {t("askAi")}

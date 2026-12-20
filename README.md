@@ -60,7 +60,7 @@ ExploreJO is built on a **serverless, edge-ready architecture** using TanStack S
 │  └─ searchLocal()      → Food, crafts & markets search           │
 ├──────────────────────────────────────────────────────────────────┤
 │                        AI Gateway Layer                           │
-│  Google Gemini API (gemini-3.6-flash, Flash-Lite backup)          │
+│  Google Gemini API (gemini-3.8-flash, Flash-Lite backup)          │
 │  Several keys, tried in turn when one hits its limit             │
 │  Structured outputs via JSON Schema for trips, search, vision     │
 ├──────────────────────────────────────────────────────────────────┤
@@ -91,7 +91,7 @@ ExploreJO is built on a **serverless, edge-ready architecture** using TanStack S
 | Components | [shadcn/ui](https://ui.shadcn.com) | Accessible UI primitives (sheets, cards, dialogs, etc.) |
 | Build Tool | [Vite 8](https://vitejs.dev) | Fast development and production bundling |
 | Validation | [Zod](https://zod.dev) | Runtime input validation for server functions |
-| AI | [Google Gemini API](https://ai.google.dev) | gemini-3.6-flash, with gemini-3.5-flash-lite as backup |
+| AI | [Google Gemini API](https://ai.google.dev) | gemini-3.8-flash, with gemini-3.5-flash-lite as backup |
 | Auth / Database | [Firebase](https://firebase.google.com) | Authentication and Firestore |
 | Hosting | [Vercel](https://vercel.com) | Deployment from the `main` branch |
 | Speech | [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) | Browser-native STT and TTS |
@@ -149,7 +149,7 @@ ExploreJO is built on a **serverless, edge-ready architecture** using TanStack S
 - Login / Sign Up modal and "Continue as Guest" option.
 - Circular avatar profile trigger in the top navigation.
 - Profile sheet with history, settings, and language preferences.
-- Firebase Authentication (email/password and Google sign-in).
+- Firebase Authentication (email/password, Google sign-in, and anonymous guest sign-in).
 
 ### 7. Multi-Language Support
 
@@ -249,6 +249,17 @@ bun run dev
 
 The dev server will start on `http://localhost:8080` by default.
 
+### Fill and Check All UI Translations
+
+The app supports 15 UI languages. After changing dictionary entries in `src/lib/app-state.tsx`, run the translation generator locally with Gemini credentials in `.env.local`:
+
+```bash
+bun run i18n:fill
+bun run i18n:check
+```
+
+The fill script resumes from existing translations, includes Turkish, and refuses to overwrite the generated file if any keys remain missing. Never put a Gemini key in a `VITE_` variable.
+
 ### Build for Production
 
 ```bash
@@ -273,10 +284,13 @@ Create a `.env` file in the project root with the following keys. Values are rea
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `GEMINI_API_KEY` | Yes | Gemini API key (server-only). |
-| `GEMINI_API_KEY_2` … `_10` | No | Backup keys, each from a different Google Cloud project. |
+| `GEMINI_API_KEY_2` … `_10` | No | Backup keys, ideally each from a different Google Cloud project. |
+| `GEMINI_MODEL` | No | Main model (default `gemini-3.8-flash`). |
 | `GEMINI_FALLBACK_MODEL` | No | Backup model (default `gemini-3.5-flash-lite`). |
+| `GOOGLE_PLACES_API_KEY` | Recommended | Server-side Places lookup used to ground AI venue suggestions. |
+| `VITE_GOOGLE_PLACES_API_KEY` | Recommended | Browser Places search, map cards and direct place verification. Restrict by HTTP referrer and API. |
+| `GEMINI_TRANSLATION_MODEL` | No | Translation batch model (default `gemini-3.5-flash-lite`). |
 | `VITE_FIREBASE_*` | No | Override the Firebase web config in `src/lib/firebase.ts`. |
-| `VITE_GOOGLE_PLACES_API_KEY` | No | Google Places verification in the planner. |
 
 See `.env.example` for the full list.
 
@@ -366,7 +380,7 @@ const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai
     Authorization: `Bearer ${process.env["GEMINI_API_KEY"]}`,
   },
   body: JSON.stringify({
-    model: "gemini-3.6-flash",
+    model: "gemini-3.8-flash",
     messages: [{ role: "user", content: "Hello from Jordan" }],
   }),
 });
@@ -459,10 +473,10 @@ Before deploying, ensure:
 ## Deploy on Vercel with Firebase
 
 1. **Firebase** (console.firebase.google.com): create a project → add a **Web app** and copy its config →
-   **Authentication → Sign-in method → Email/Password: Enable** → **Firestore Database → Create database** →
+   **Authentication → Sign-in method**: enable **Email/Password**, **Google**, and **Anonymous** (required for Guest cloud history) → **Firestore Database → Create database** →
    paste `firestore.rules` into **Firestore → Rules** and **Publish**.
 2. **Vercel** (vercel.com): **Add New → Project** → import this GitHub repo (branch with these changes) →
-   add `GEMINI_API_KEY` under **Environment Variables** → **Deploy**.
+   add `GEMINI_API_KEY`, `GOOGLE_PLACES_API_KEY`, and `VITE_GOOGLE_PLACES_API_KEY` under **Environment Variables** → **Deploy**. Set `GEMINI_MODEL=gemini-3.8-flash` unless intentionally using another model, then redeploy after changes.
    Then add the Vercel domain in Firebase → **Authentication → Settings → Authorized domains**.
 3. **AI**: set `GEMINI_API_KEY` from aistudio.google.com/apikey.
    For more capacity add `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` … (each from a different Google Cloud project):

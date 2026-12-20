@@ -38,6 +38,8 @@ class FriendlyAiError extends Error {
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 // Same model the Lovable gateway uses (google/gemini-3.6-flash), so results match.
 const GEMINI_MODEL = process.env["GEMINI_MODEL"] || MODEL.replace(/^google\//, "");
+// Lighter model tried with the same keys once the main model's quota runs out (own quota).
+const GEMINI_FALLBACK_MODEL = process.env["GEMINI_FALLBACK_MODEL"] ?? "gemini-3.5-flash-lite";
 
 type Provider = { url: string; headers: Record<string, string>; model: string; direct?: boolean; key?: string };
 
@@ -80,11 +82,15 @@ function providers(): Provider[] {
   }
   const now = Date.now();
   const keys = geminiKeys();
-  // Rested keys first, in their order; keys still resting go last as a final try.
-  const ready = keys.filter((k) => (keyRestUntil.get(k) ?? 0) <= now);
-  const resting = keys.filter((k) => (keyRestUntil.get(k) ?? 0) > now);
-  for (const key of [...ready, ...resting]) {
-    list.push({ url: GEMINI_ENDPOINT, headers: { Authorization: `Bearer ${key}` }, model: GEMINI_MODEL, direct: true, key });
+  // Every key on the main model first, then every key on the lighter model, which has
+  // its own separate free quota. Rested slots go first; ones still resting go last.
+  const slots = [GEMINI_MODEL, GEMINI_FALLBACK_MODEL]
+    .filter((m, i, a) => m && a.indexOf(m) === i)
+    .flatMap((model) => keys.map((key) => ({ key, model, id: `${model}|${key}` })));
+  const ready = slots.filter((x) => (keyRestUntil.get(x.id) ?? 0) <= now);
+  const resting = slots.filter((x) => (keyRestUntil.get(x.id) ?? 0) > now);
+  for (const x of [...ready, ...resting]) {
+    list.push({ url: GEMINI_ENDPOINT, headers: { Authorization: `Bearer ${x.key}` }, model: x.model, direct: true, key: x.id });
   }
   return list;
 }

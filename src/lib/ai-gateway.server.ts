@@ -169,7 +169,7 @@ async function googlePlacesContext(query: string): Promise<string> {
       const lat = place.location?.latitude;
       const lng = place.location?.longitude;
       const address = place.formattedAddress ?? "";
-      return Boolean(place.id && place.displayName?.text && /\\bJordan\\b|الأردن|الاردن/i.test(address)
+      return Boolean(place.id && place.displayName?.text && /\bJordan\b|الأردن|الاردن/i.test(address)
         && lat != null && lng != null && lat >= 29 && lat <= 33.6 && lng >= 34.8 && lng <= 39.7);
     });
     if (!verified.length) return "";
@@ -183,7 +183,7 @@ async function googlePlacesContext(query: string): Promise<string> {
         const map = "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng + "&query_place_id=" + place.id;
         return "- " + place.displayName!.text + " | " + place.formattedAddress + " | coordinates: " + lat + "," + lng + " | Google rating: " + rating + " | reported open now: " + open + " | map: " + map;
       }),
-    ].join("\\n");
+    ].join("\n");
   } catch {
     return "";
   }

@@ -65,6 +65,7 @@ export const dict: Dict = {
   showOnMap: { en: "Show on map", ar: "اعرض على الخريطة" },
   placeNotVerified: { en: "This stop has not been verified by Google Places. Its AI-provided coordinates are hidden.", ar: "لم يتم التحقق من هذه الوجهة عبر Google Places، لذلك أخفينا الإحداثيات التي اقترحها الذكاء الاصطناعي." },
   dayMainPlace: { en: "Main destination", ar: "الوجهة الرئيسية" },
+  transitAdviceEstimated: { en: "These are AI-assisted route suggestions and estimated fares/times, not live bus departures or guaranteed service. Confirm the route with the operator before travelling.", ar: "هذه اقتراحات مسارات بمساعدة الذكاء الاصطناعي وأوقات وأجور تقديرية، وليست مواعيد باصات مباشرة أو خدمة مضمونة. تأكد من المسار مع المشغّل قبل السفر." },
   placeVerificationUnavailable: { en: "Google Places verification is unavailable. Treat this stop as unconfirmed.", ar: "التحقق من Google Places غير متاح. اعتبر هذه الوجهة غير مؤكدة." },
   verifiedGooglePlace: { en: "Verified listing on Google Places", ar: "موقع موثّق على Google Places" },
   searchHistory: { en: "Recent searches", ar: "عمليات البحث الأخيرة" },

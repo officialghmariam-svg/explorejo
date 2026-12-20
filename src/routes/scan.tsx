@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/app-state";
+import { PlaceMapButton, useVerifiedPlace, VerifiedNote } from "@/components/VerifiedPlace";
 import type { VisionResult } from "@/lib/ai-types";
 import { landmarks } from "@/lib/jordan-data";
 import { speak, stopSpeaking, ttsSupported } from "@/lib/services/ttsService";
@@ -54,6 +55,16 @@ export const Route = createFileRoute("/scan")({
   component: Scan,
 });
 
+function ScanPlaceVerification({ name, area }: { name: string; area: string }) {
+  const { t } = useApp();
+  const check = useVerifiedPlace(name, area);
+  return (
+    <div className="space-y-2 rounded-xl border border-border bg-secondary/30 p-3">
+      <VerifiedNote status={check.status} place={check.place} />
+      <PlaceMapButton href={check.mapsUrl} label={t("viewOnMaps")} />
+    </div>
+  );
+}
 function Scan() {
   const { t, lang, recordScan } = useApp();
   const [scanning, setScanning] = useState(false);
@@ -116,14 +127,16 @@ function Scan() {
     try {
       const res = await identifyLandmark(image, lang);
       setResult(res);
-      recordScan({
-        landmarkId: res.landmarkId,
-        name: res.landmarkName,
-        site: res.location,
-        confidence: res.confidence,
-        summary: res.description,
-        lang,
-      });
+      if (res.source === "ai" && res.landmarkId !== "unknown" && res.confidence >= 0.45) {
+        recordScan({
+          landmarkId: res.landmarkId,
+          name: res.landmarkName,
+          site: res.location,
+          confidence: res.confidence,
+          summary: res.description,
+          lang,
+        });
+      }
     } catch (err) {
       setError(messageFor(err instanceof VisionInputError ? err.message : "failed"));
     } finally {
@@ -361,6 +374,9 @@ function Scan() {
             </div>
 
             <p className="text-sm leading-relaxed text-muted-foreground">{result.description}</p>
+            {result.source === "ai" && result.landmarkId !== "unknown" && result.confidence >= 0.45 && (
+              <ScanPlaceVerification name={result.landmarkName} area={result.location} />
+            )}
 
             {result.architecturalFeatures.length > 0 && (
               <div className="space-y-1.5">

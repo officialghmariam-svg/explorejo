@@ -101,6 +101,7 @@ export function useGuideChat(greeting: string, options: { persist?: boolean } = 
 
       const prior: ChatMessage[] = messages
         .slice(1)
+        .slice(-10)
         .map((m) => ({ role: m.role, content: m.content }));
       const history: ChatMessage[] = [...prior, { role: "user", content: text }];
 

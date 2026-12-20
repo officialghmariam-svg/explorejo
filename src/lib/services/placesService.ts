@@ -293,7 +293,7 @@ const verifyCache = new Map<string, Promise<VerifiedPlace | null>>();
 export function verifyPlace(name: string, area: string): Promise<VerifiedPlace | null> | undefined {
   const key = apiKey();
   if (!key || name.trim().length < 2) return undefined;
-  const textQuery = `${name}, ${area}, Jordan`;
+  const textQuery = /\bJordan\b|الأردن|الاردن/i.test(area) ? `${name}, ${area}` : `${name}, ${area}, Jordan`;
   const cached = verifyCache.get(textQuery);
   if (cached) return cached;
   const job = (async () => {
@@ -311,7 +311,7 @@ export function verifyPlace(name: string, area: string): Promise<VerifiedPlace |
       const json = (await res.json()) as { places?: RawPlace[] };
       const words = (value: string) => value.toLowerCase()
         .normalize("NFKD")
-        .replace(/[\\u0300-\\u036f]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .split(/[^a-z؀-ۿ0-9]+/)
         .filter((word) => word.length > 2);
       const wanted = words(name);
@@ -322,7 +322,7 @@ export function verifyPlace(name: string, area: string): Promise<VerifiedPlace |
           const address = candidate.formattedAddress ?? "";
           if (!candidate.id || lat == null || lng == null) return false;
           if (lat < 29 || lat > 33.6 || lng < 34.8 || lng > 39.7) return false;
-          if (!/\\bJordan\\b|الأردن|الاردن/i.test(address)) return false;
+          if (!/\bJordan\b|الأردن|الاردن/i.test(address)) return false;
           const actual = words(candidate.displayName?.text ?? "");
           const overlap = wanted.filter((word) => actual.includes(word)).length;
           return wanted.length === 0 || overlap >= 1;

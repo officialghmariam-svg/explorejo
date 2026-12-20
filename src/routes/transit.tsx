@@ -405,7 +405,12 @@ function Transit() {
             {tr({ en: "Finding the best way there…", ar: "بدوّرلك على أحسن طريق…" })}
           </div>
         ) : advice && asked ? (
-          <AdviceView advice={advice} from={asked.from} to={asked.to} />
+          <>
+            <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-muted-foreground">
+              {t("transitAdviceEstimated")}
+            </p>
+            <AdviceView advice={advice} from={asked.from} to={asked.to} />
+          </>
         ) : asked ? (
           <div className="space-y-3">
             <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">

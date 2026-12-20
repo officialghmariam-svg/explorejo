@@ -156,7 +156,7 @@ function systemPrompt(ctx: GuideContext): string {
 }
 
 async function googlePlacesContext(query: string): Promise<string> {
-  const key = process.env["GOOGLE_PLACES_API_KEY"] || process.env["VITE_GOOGLE_PLACES_API_KEY"];
+  const key = process.env["GOOGLE_PLACES_API_KEY"];
   if (!key || query.length < 3) return "";
   const intent = /restaurant|restaurants|hotel|hotels|cafe|cafes|coffee|shop|shops|place|places|near|recommend|where to eat|visit|وين|مطعم|مطاعم|فندق|فنادق|كافيه|قهوة|أماكن|اماكن|قريب|قريبة|ترشح|أزور|ازور|أكل|اكل/i.test(query);
   if (!intent) return "";

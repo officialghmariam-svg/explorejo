@@ -6,8 +6,9 @@ import tsConfigPaths from "vite-tsconfig-paths";
 import { nitro } from "nitro/vite";
 
 export default defineConfig(({ command, mode }) => {
-  // Expose VITE_* variables from .env files to the client bundle.
-  const env = loadEnv(mode, process.cwd(), "VITE_");
+  // Expose the standard VITE_* variables plus the custom browser-only Google Places key.
+  // Do not add server secrets such as GOOGLE_PLACES_API_KEY to this client env allowlist.
+  const env = loadEnv(mode, process.cwd(), ["VITE_", "GOOGLE_PLACES_API_KEY_vite"]);
   const define = Object.fromEntries(
     Object.entries(env).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)]),
   );

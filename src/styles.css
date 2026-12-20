@@ -302,3 +302,21 @@
     display: none;
   }
 }
+
+
+/* ExploreJO cinematic depth effects: lightweight CSS, no WebGL dependency. */
+.hero-stage { perspective: 1200px; isolation: isolate; }
+.hero-image { transform: scale(1.035); transform-origin: center; animation: hero-drift 22s ease-in-out infinite alternate; }
+.hero-orb { box-shadow: 0 0 70px 8px oklch(0.75 0.15 62 / 18%), inset 0 0 45px oklch(1 0 0 / 8%); animation: orb-float 9s ease-in-out infinite; }
+.perspective-card { perspective: 1000px; transform-style: preserve-3d; }
+.card-3d { transform-style: preserve-3d; transition: transform 420ms cubic-bezier(.2,.75,.25,1), box-shadow 420ms ease; }
+.brand-panel { transform-style: preserve-3d; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .perspective-card:hover .card-3d { transform: rotateX(2deg) rotateY(-2deg) translateY(-4px); }
+}
+@keyframes hero-drift { from { transform: scale(1.035) translate3d(0,0,0); } to { transform: scale(1.09) translate3d(0,-.7%,0); } }
+@keyframes orb-float { 0%,100% { transform: translate3d(0,0,0) rotate(0deg); } 50% { transform: translate3d(-10px,12px,0) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-image, .hero-orb { animation: none !important; }
+  .card-3d { transition: none !important; }
+}

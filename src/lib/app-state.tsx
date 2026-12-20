@@ -49,6 +49,11 @@ export const dict: Dict = {
   },
   ctaPlanTrip: { en: "Plan my trip", ar: "خطط رحلتي" },
   ctaScan: { en: "Scan a landmark", ar: "امسح معلماً" },
+  discoverJordan: { en: "Discover Jordan", ar: "اكتشف الأردن" },
+  historyHeritage: { en: "History & Heritage", ar: "التاريخ والتراث" },
+  natureAdventure: { en: "Nature & Adventure", ar: "الطبيعة والمغامرة" },
+  localFoodCulture: { en: "Local Food & Culture", ar: "الأكل والثقافة المحلية" },
+  desertWonders: { en: "Desert Wonders", ar: "عجائب الصحراء" },
   quickActions: { en: "Quick actions", ar: "إجراءات سريعة" },
   trending: { en: "Trending in Jordan", ar: "الأكثر رواجاً في الأردن" },
   planTitle: { en: "AI Trip Planner", ar: "مخطط الرحلات الذكي" },
@@ -582,7 +587,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [uiLang, lang],
   );
-  const tr = useCallback((v: { en: string; ar: string }) => v[lang], [lang]);
+  const tr = useCallback(
+    (v: { en: string; ar: string }) => {
+      if (uiLang === "ar") return v.ar;
+      if (uiLang === "en") return v.en;
+      const translations = generatedTranslations[uiLang];
+      if (!translations) return v.en;
+      const key = Object.keys(dict).find((candidate) => dict[candidate]?.en === v.en && translations[candidate]);
+      return key ? translations[key]! : v.en;
+    },
+    [uiLang],
+  );
 
   const value = useMemo<AppState>(
     () => ({

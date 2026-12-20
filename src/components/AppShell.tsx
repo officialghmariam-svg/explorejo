@@ -2,16 +2,13 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
   Bus,
+  Compass,
   CalendarRange,
-  Home,
   Menu,
-  MessageSquareText,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ScanLine,
-  ShieldCheck,
-  Store,
   Sun,
   User,
   type LucideIcon,
@@ -21,7 +18,6 @@ import { useState, type ReactNode } from "react";
 import { AppSidebar, SidebarNav, sidebarGroups } from "@/components/AppSidebar";
 import { AuthDialog } from "@/components/AuthDialog";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { ChatWidget } from "@/components/ChatWidget";
 import { ProfileSheet } from "@/components/ProfileSheet";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
@@ -38,16 +34,12 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { useApp } from "@/lib/app-state";
 
 
-type TabKey = "navHome" | "navPlanner" | "navScan" | "navTransit" | "navExplore" | "navAssistant" | "navSafety";
-
+type TabKey = "navExplore" | "navPlanner" | "navScan" | "navTransit";
 const tabs: { to: string; icon: LucideIcon; key: TabKey }[] = [
-  { to: "/", icon: Home, key: "navHome" },
+  { to: "/explore", icon: Compass, key: "navExplore" },
   { to: "/planner", icon: CalendarRange, key: "navPlanner" },
   { to: "/scan", icon: ScanLine, key: "navScan" },
   { to: "/transit", icon: Bus, key: "navTransit" },
-  { to: "/explore", icon: Store, key: "navExplore" },
-  { to: "/assistant", icon: MessageSquareText, key: "navAssistant" },
-  { to: "/safety", icon: ShieldCheck, key: "navSafety" },
 ];
 
 function NotificationsSheet() {
@@ -234,9 +226,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 
 
-      <ChatWidget />
-
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-xl lg:hidden">
+      <nav aria-label={tr({ en: "Primary navigation", ar: "التنقل الرئيسي" })} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-xl lg:hidden">
         <ul className="mx-auto flex w-full max-w-[520px] items-stretch justify-between px-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5 md:max-w-3xl">
           {tabs.map(({ to, icon: Icon, key }) => {
             const active = isActive(to);

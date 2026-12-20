@@ -3,7 +3,7 @@
  * traveller's starting point and compute one leg per consecutive pair using the
  * existing deterministic routing service (never invented numbers).
  */
-import { distanceKm } from "@/lib/jordan-places";
+import { distanceKm, resolvePlace } from "@/lib/jordan-places";
 import { parseCoords } from "@/lib/maps";
 import { travelPlan, cheapestOption, type TravelPlan } from "@/lib/services/routingService";
 
@@ -11,8 +11,10 @@ export type Stop = { label: string; coords?: string | null };
 export type Leg = { from: string; to: string; plan: TravelPlan };
 
 function pointOf(stop: Stop): { lat: number; lng: number } | null {
-  // Planner ordering only uses explicit Google Places-verified coordinates.
-  return stop.coords ? parseCoords(stop.coords) : null;
+  const parsed = stop.coords ? parseCoords(stop.coords) : null;
+  if (parsed) return parsed;
+  const place = resolvePlace(stop.label);
+  return place ? { lat: place.lat, lng: place.lng } : null;
 }
 
 /**
@@ -51,7 +53,7 @@ export async function buildLegs(start: Stop, stops: Stop[]): Promise<Leg[]> {
     const from = chain[i];
     const to = chain[i + 1];
     // eslint-disable-next-line no-await-in-loop -- sequential legs, small count
-    const plan = await travelPlan(from, to, { requireGooglePlaces: true });
+    const plan = await travelPlan(from, to);
     legs.push({ from: from.label, to: to.label, plan });
   }
   return legs;

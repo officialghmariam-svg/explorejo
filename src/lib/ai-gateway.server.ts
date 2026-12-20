@@ -15,8 +15,6 @@ import type {
   VisionResult,
 } from "@/lib/ai-types";
 
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.6-flash";
 
 class FriendlyAiError extends Error {
   constructor(
@@ -28,16 +26,11 @@ class FriendlyAiError extends Error {
 }
 
 /**
- * AI provider:
- *  - LOVABLE_API_KEY → Lovable AI Gateway (used on Lovable, or anywhere the key is set).
- *  - otherwise AI_PROXY_URL + AI_PROXY_SECRET → the Lovable-hosted site's /api/ai-proxy relay
- *  - then GEMINI_API_KEY (+ _2, _3 …) → Google's Gemini API directly (OpenAI-compatible endpoint),
- *    each key tried in turn when the one before runs out,
- *    e.g. when the site runs on Vercel with a key from Google AI Studio.
+ * AI provider: Google's Gemini API (OpenAI-compatible endpoint) with keys from Google AI Studio.
+ * GEMINI_API_KEY (+ _2, _3 …) are tried in turn when the one before runs out.
  */
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-// Same model the Lovable gateway uses (google/gemini-3.6-flash), so results match.
-const GEMINI_MODEL = process.env["GEMINI_MODEL"] || MODEL.replace(/^google\//, "");
+const GEMINI_MODEL = process.env["GEMINI_MODEL"] || "gemini-3.6-flash";
 // Lighter model tried with the same keys once the main model's quota runs out (own quota).
 const GEMINI_FALLBACK_MODEL = process.env["GEMINI_FALLBACK_MODEL"] ?? "gemini-3.5-flash-lite";
 
@@ -65,21 +58,7 @@ const RATE_LIMIT_REST_MS = 60_000;
 const BAD_KEY_REST_MS = 60 * 60_000;
 
 function providers(): Provider[] {
-  const lovable = process.env["LOVABLE_API_KEY"];
-  if (lovable) {
-    return [{ url: GATEWAY, headers: { "Lovable-API-Key": lovable, "X-Lovable-AIG-SDK": "fetch" }, model: MODEL }];
-  }
   const list: Provider[] = [];
-  // A copy hosted elsewhere (Vercel) can borrow the Lovable site's AI through its relay.
-  const proxyUrl = process.env["AI_PROXY_URL"];
-  const proxySecret = process.env["AI_PROXY_SECRET"];
-  if (proxyUrl && proxySecret) {
-    list.push({
-      url: `${proxyUrl.replace(/\/+$/, "")}/api/ai-proxy`,
-      headers: { "x-ai-proxy-secret": proxySecret },
-      model: MODEL,
-    });
-  }
   const now = Date.now();
   const keys = geminiKeys();
   // Every key on the main model first, then every key on the lighter model, which has

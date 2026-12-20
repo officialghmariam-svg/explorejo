@@ -9,11 +9,11 @@ const langs: Record<string, string> = {
 };
 
 async function translate(name: string, src: Record<string, string>) {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Lovable-API-Key": process.env["LOVABLE_API_KEY"]! },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env["GEMINI_API_KEY"]}` },
     body: JSON.stringify({
-      model: "google/gemini-3.6-flash",
+      model: "gemini-3.6-flash",
       messages: [{ role: "user", content:
         `Translate the VALUES of this JSON UI string map into ${name} for a Jordan travel app. Keep keys identical. Short, natural mobile UI wording. Keep ExploreJO, JETT, BRT, JOD, Petra, Jerash, Amman, Mansaf as proper names. Return ONLY JSON.\n\n` + JSON.stringify(src) }],
       response_format: { type: "json_object" },

@@ -21,14 +21,14 @@ for (let i = 0; i < entries.length; i += 60) chunks.push(entries.slice(i, i + 60
 
 async function translate(code: string, name: string, part: (readonly [string, string])[]) {
   const src = Object.fromEntries(part);
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Lovable-API-Key": process.env["LOVABLE_API_KEY"]!,
+      Authorization: `Bearer ${process.env["GEMINI_API_KEY"]}`,
     },
     body: JSON.stringify({
-      model: "google/gemini-3.6-flash",
+      model: "gemini-3.6-flash",
       messages: [
         {
           role: "user",

@@ -60,13 +60,13 @@ ExploreJO is built on a **serverless, edge-ready architecture** using TanStack S
 │  └─ searchLocal()      → Food, crafts & markets search           │
 ├──────────────────────────────────────────────────────────────────┤
 │                        AI Gateway Layer                           │
-│  Lovable AI Gateway (ai.gateway.lovable.dev)                      │
-│  Model: google/gemini-3.6-flash                                   │
+│  Google Gemini API (gemini-3.6-flash, Flash-Lite backup)          │
+│  Several keys, tried in turn when one hits its limit             │
 │  Structured outputs via JSON Schema for trips, search, vision     │
 ├──────────────────────────────────────────────────────────────────┤
 │                        Data & Service Layer                      │
 │  Local knowledge bases: jordan-places, transit-engine, weather    │
-│  Supabase (Lovable Cloud): auth, user profiles, itineraries       │
+│  Firebase: auth (email + Google), Firestore user data & reviews   │
 │  External APIs: Google Maps URLs, Wikimedia Commons images        │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -76,7 +76,7 @@ ExploreJO is built on a **serverless, edge-ready architecture** using TanStack S
 1. User action in the UI invokes a TanStack server function or client service.
 2. Server functions validate input with Zod and call the AI gateway or local engine.
 3. The AI gateway returns structured JSON; the server parses, sanitizes, and returns it.
-4. The client renders the result, updates global state, and persists chat/history/itineraries to localStorage or Supabase.
+4. The client renders the result, updates global state, and persists chat/history/itineraries to localStorage and Firestore.
 5. Google Maps links and Wikimedia photos are composed client-side from shared utilities.
 
 ---
@@ -89,10 +89,11 @@ ExploreJO is built on a **serverless, edge-ready architecture** using TanStack S
 | UI Library | [React 19](https://react.dev) | Component model and concurrent features |
 | Styling | [Tailwind CSS v4](https://tailwindcss.com) | Utility-first responsive design |
 | Components | [shadcn/ui](https://ui.shadcn.com) | Accessible UI primitives (sheets, cards, dialogs, etc.) |
-| Build Tool | [Vite 7](https://vitejs.dev) | Fast development and production bundling |
+| Build Tool | [Vite 8](https://vitejs.dev) | Fast development and production bundling |
 | Validation | [Zod](https://zod.dev) | Runtime input validation for server functions |
-| AI Gateway | [Lovable AI Gateway](https://docs.lovable.dev/features/ai-gateway) | Unified LLM API access (google/gemini-3.6-flash) |
-| Auth / Database | [Lovable Cloud / Supabase](https://docs.lovable.dev/features/cloud) | Managed auth, PostgreSQL, and serverless functions |
+| AI | [Google Gemini API](https://ai.google.dev) | gemini-3.6-flash, with gemini-3.5-flash-lite as backup |
+| Auth / Database | [Firebase](https://firebase.google.com) | Authentication and Firestore |
+| Hosting | [Vercel](https://vercel.com) | Deployment from the `main` branch |
 | Speech | [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) | Browser-native STT and TTS |
 | Maps | Google Maps URLs | Search and directions deep links |
 | Calendar | ICS file generation | Export itineraries to calendar apps |
@@ -148,7 +149,7 @@ ExploreJO is built on a **serverless, edge-ready architecture** using TanStack S
 - Login / Sign Up modal and "Continue as Guest" option.
 - Circular avatar profile trigger in the top navigation.
 - Profile sheet with history, settings, and language preferences.
-- Lovable Cloud / Supabase auth integration.
+- Firebase Authentication (email/password and Google sign-in).
 
 ### 7. Multi-Language Support
 
@@ -231,7 +232,8 @@ explorejo/
 
 - Node.js 20 or later
 - Bun (recommended) or npm
-- A Lovable Cloud project with Supabase enabled (for auth and database)
+- A Firebase project (Authentication + Firestore)
+- Gemini API keys from aistudio.google.com/apikey
 
 ### Install Dependencies
 
@@ -270,25 +272,18 @@ Create a `.env` file in the project root with the following keys. Values are rea
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `LOVABLE_API_KEY` | Yes | Lovable AI Gateway key for LLM calls. |
-| `VITE_SUPABASE_URL` | Yes | Supabase project URL (exposed to browser). |
-| `VITE_SUPABASE_ANON_KEY` | Yes | Supabase anon/public key (exposed to browser). |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only | Service role key for privileged server work. |
+| `GEMINI_API_KEY` | Yes | Gemini API key (server-only). |
+| `GEMINI_API_KEY_2` … `_10` | No | Backup keys, each from a different Google Cloud project. |
+| `GEMINI_FALLBACK_MODEL` | No | Backup model (default `gemini-3.5-flash-lite`). |
+| `VITE_FIREBASE_*` | No | Override the Firebase web config in `src/lib/firebase.ts`. |
+| `VITE_GOOGLE_PLACES_API_KEY` | No | Google Places verification in the planner. |
 
-Example `.env`:
-
-```bash
-LOVABLE_API_KEY=lovable_...
-VITE_SUPABASE_URL=https://xxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJ...
-SUPABASE_SERVICE_ROLE_KEY=eyJ...
-```
+See `.env.example` for the full list.
 
 ### Security Notes
 
-- Never expose `SUPABASE_SERVICE_ROLE_KEY` to the client.
-- Only load `@/integrations/supabase/client.server` inside verified server handlers.
-- Use `context.supabase` (authenticated) for user-scoped data and RLS policies.
+- Gemini keys are read on the server only; never prefix them with `VITE_`.
+- Firestore access is controlled by `firestore.rules`.
 
 ---
 
@@ -359,20 +354,19 @@ const result = await searchLocal({
 // result: { results: LocalFind[], source: "ai" }
 ```
 
-### AI Gateway (Raw)
+### Gemini API (Raw)
 
-If you need to call the gateway directly from server code, use the pattern in `src/lib/ai-gateway.server.ts`:
+If you need to call the model directly from server code, use the pattern in `src/lib/ai-gateway.server.ts`:
 
 ```typescript
-const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "Lovable-API-Key": process.env["LOVABLE_API_KEY"]!,
-    "X-Lovable-AIG-SDK": "fetch",
+    Authorization: `Bearer ${process.env["GEMINI_API_KEY"]}`,
   },
   body: JSON.stringify({
-    model: "google/gemini-3.6-flash",
+    model: "gemini-3.6-flash",
     messages: [{ role: "user", content: "Hello from Jordan" }],
   }),
 });
@@ -434,13 +428,7 @@ const directionsUrl = mapsDirectionsUrl("Petra, Jordan", "Amman Citadel");
 
 ## Deployment
 
-ExploreJO is optimized for Lovable Cloud deployment.
-
-- Preview URL: `https://id-preview--<project-id>.lovable.app`
-- Published URL: `https://<project-name>.lovable.app`
-- Stable API/cron URLs: `https://project--<project-id>.lovable.app`
-
-For custom domains, configure them in the Lovable project settings.
+ExploreJO is deployed on Vercel at **https://explorejo.vercel.app**. Every push to `main` deploys automatically (see "Deploy on Vercel with Firebase" below).
 
 ### Build-time Checks
 
@@ -449,7 +437,7 @@ Before deploying, ensure:
 - `bun run build` succeeds.
 - No imports from `src/server/` or `*.server.ts` exist in client components.
 - All `createServerFn` modules are thin wrappers; helpers live in separate imported files.
-- All `public` schema tables have appropriate `GRANT` statements and RLS policies.
+- `firestore.rules` is published in the Firebase console.
 
 ---
 
@@ -474,9 +462,9 @@ Before deploying, ensure:
    **Authentication → Sign-in method → Email/Password: Enable** → **Firestore Database → Create database** →
    paste `firestore.rules` into **Firestore → Rules** and **Publish**.
 2. **Vercel** (vercel.com): **Add New → Project** → import this GitHub repo (branch with these changes) →
-   add `GEMINI_API_KEY` (or `LOVABLE_API_KEY`) under **Environment Variables** → **Deploy**.
+   add `GEMINI_API_KEY` under **Environment Variables** → **Deploy**.
    Then add the Vercel domain in Firebase → **Authentication → Settings → Authorized domains**.
-3. **AI**: set `LOVABLE_API_KEY`, or `GEMINI_API_KEY` from aistudio.google.com/apikey.
+3. **AI**: set `GEMINI_API_KEY` from aistudio.google.com/apikey.
    For more capacity add `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` … (each from a different Google Cloud project):
    when a key hits its limit (429) the next one is used automatically.
 

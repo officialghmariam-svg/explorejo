@@ -8,10 +8,9 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { AppProvider } from "@/lib/app-state";
@@ -41,9 +40,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -95,8 +91,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:title", content: "ExploreJO — Discover Jordan Like Never Before" },
       { property: "og:description", content: "Plan Jordan trips with AI, scan landmarks for instant history, find bus routes and chat with a local guide in Arabic or English." },
       { name: "twitter:description", content: "Plan Jordan trips with AI, scan landmarks for instant history, find bus routes and chat with a local guide in Arabic or English." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/j5YgUzpqBgMy3n5rxmPgjlM0Tn42/social-images/social-1785432267740-Picture1.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/j5YgUzpqBgMy3n5rxmPgjlM0Tn42/social-images/social-1785432267740-Picture1.webp" },
+      { property: "og:image", content: "https://explorejo.vercel.app/og-image.jpg" },
+      { name: "twitter:image", content: "https://explorejo.vercel.app/og-image.jpg" },
     ],
     links: [
       {

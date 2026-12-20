@@ -5,7 +5,7 @@ import { MapsLink } from "@/components/MapsLink";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/app-state";
-import { placesConfigured, searchPlaces, type PlaceResult } from "@/lib/services/placesService";
+import { searchPlaces, type PlaceResult } from "@/lib/services/placesService";
 
 /** Search results are shown only when Google Places returns a real listing and coordinates. */
 export function PlacesResults({ query, category }: { query: string; category?: string }) {
@@ -31,7 +31,7 @@ export function PlacesResults({ query, category }: { query: string; category?: s
       const result = await searchPlaces(q, category);
       if (cancelled) return;
       setItems(result.results);
-      setRequestFailed(result.source === "unavailable");
+      setRequestFailed(result.source === "unavailable" || result.source === "unconfigured");
       setSelectedId(result.results[0]?.id ?? null);
       setLoading(false);
     }, 450);
@@ -68,11 +68,9 @@ export function PlacesResults({ query, category }: { query: string; category?: s
       <section className="rounded-2xl border border-border bg-card p-4">
         <p className="text-sm font-semibold">{t("googlePlacesUnavailable")}</p>
         <p className="mt-1 text-xs leading-6 text-muted-foreground">
-          {!placesConfigured()
+          requestFailed
             ? t("placesApiUnavailable")
-            : requestFailed
-              ? t("placesSearchUnavailable")
-              : t("placesNotFound")}
+            : t("placesNotFound")}
         </p>
       </section>
     );

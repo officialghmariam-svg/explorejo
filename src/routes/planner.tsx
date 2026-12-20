@@ -100,6 +100,17 @@ function FoodStop({
   );
 }
 
+function DayPlaceVerification({ place }: { place: string }) {
+  const { t } = useApp();
+  const check = useVerifiedPlace(place, "Jordan");
+  return (
+    <div className="space-y-1.5 rounded-xl border border-border bg-secondary/30 p-3">
+      <p className="text-xs font-semibold">{t("dayMainPlace")}: {check.place?.name ?? place}</p>
+      <VerifiedNote status={check.status} place={check.place} />
+      <PlaceMapButton href={check.mapsUrl} label={t("viewOnMaps")} />
+    </div>
+  );
+}
 function Planner() {
   const { t, tr, lang, saveItinerary, savedItineraries, setActiveItinerary, recordSearch } = useApp();
   const [step, setStep] = useState(1);
@@ -322,12 +333,25 @@ function Planner() {
                   </li>
                 ))}
               </ul>
+              <DayPlaceVerification place={d.place} />
               <FoodStop food={d.food} rest={d.rest} place={d.place} />
-              <MapPreview place={d.place} coords={d.coords} />
+              {d.coords ? (
+                <MapPreview place={d.place} coords={d.coords} />
+              ) : (
+                <p className="rounded-xl border border-dashed border-amber-500/40 p-3 text-xs text-amber-700 dark:text-amber-300">
+                  {t("placeNotVerified")}
+                </p>
+              )}
               <HotelCard place={d.place} tier={tierFor(result.budgetPerDay)} seed={idx} hotel={d.hotel} />
               <div className="flex flex-wrap gap-2">
-                <MapsLink query={d.place} coords={d.coords} variant="default" size="sm" />
-                <MapsLink query={d.place} coords={d.coords} directions size="sm" />
+                {d.coords ? (
+                  <>
+                    <MapsLink query={d.place} coords={d.coords} variant="default" size="sm" />
+                    <MapsLink query={d.place} coords={d.coords} directions size="sm" />
+                  </>
+                ) : (
+                  <MapsLink query={d.place} variant="default" size="sm" />
+                )}
               </div>
               <p className="text-[11px] text-muted-foreground">
                 {t("estCost")}: {d.cost} {t("jod")}

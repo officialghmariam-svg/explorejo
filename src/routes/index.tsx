@@ -77,9 +77,9 @@ function Index() {
           {discoveries.map(({ titleKey, subtitleKey, image, icon: Icon, size }, i) => (
             <Link key={titleKey} to="/explore" className={"perspective-card group relative overflow-hidden rounded-2xl border border-white/10 shadow-elegant " + size} style={{ animationDelay: String(i * 70) + "ms" }}>
               <div className="card-3d absolute inset-0">
-                <img src={image} alt={t(titleKey)} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 space-y-1.5 p-3.5 md:p-5">
+                <img src={image} alt={t(titleKey)} loading="lazy" className="relative z-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 space-y-1.5 p-3.5 md:p-5">
                   <span className="mb-1 inline-flex size-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md"><Icon className="size-4" /></span>
                   <h3 className="text-sm font-bold text-white md:text-lg">{t(titleKey)}</h3>
                   <p className="text-[10px] leading-relaxed text-white/75 md:text-xs">{t(subtitleKey)}</p>
@@ -103,9 +103,9 @@ function Index() {
           {landmarks.map((l) => (
             <Link key={l.id} to="/scan" className="perspective-card group relative w-60 shrink-0 overflow-hidden rounded-2xl border border-border shadow-elegant">
               <div className="card-3d relative">
-                <img src={l.image} alt={l.name.en + " — " + l.site.en} loading="lazy" width={800} height={1000} onError={(e) => { const img = e.currentTarget; if (l.imageFallback && img.src !== l.imageFallback) img.src = l.imageFallback; }} className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                <div className="absolute inset-x-3 bottom-3"><p className="text-sm font-semibold text-white">{tr(l.name)}</p><p className="text-[11px] text-white/70">{tr(l.site)}</p><span className="mt-1 inline-flex items-center gap-1 text-[11px] text-amber-300"><Star className="size-3 fill-current" /> {l.confidence.toFixed(1)}% {t("confidence")}</span></div>
+                <img src={l.image} alt={l.name.en + " — " + l.site.en} loading="lazy" width={800} height={1000} onError={(e) => { const img = e.currentTarget; if (l.imageFallback && img.src !== l.imageFallback) img.src = l.imageFallback; }} className="relative z-0 h-72 w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20"><p className="text-sm font-semibold text-white">{tr(l.name)}</p><p className="text-[11px] text-white/70">{tr(l.site)}</p><span className="mt-1 inline-flex items-center gap-1 text-[11px] text-amber-300"><Star className="size-3 fill-current" /> {l.confidence.toFixed(1)}% {t("confidence")}</span></div>
               </div>
             </Link>
           ))}

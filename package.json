@@ -9,7 +9,9 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "i18n:fill": "bun run scripts/fill-i18n.ts",
+    "i18n:check": "bun run scripts/check-i18n.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -89,12 +89,12 @@
   --input: oklch(0.86 0.028 86);
   --ring: oklch(0.749 0.09 83);
   --sand: oklch(0.911 0.024 86);
-  --terracotta: oklch(0.62 0.16 38);
-  --terracotta-foreground: oklch(0.99 0.01 95);
-  --shemagh: oklch(0.6 0.21 25);
+  --terracotta: oklch(0.74 0.10 83);
+  --terracotta-foreground: oklch(0.22 0.04 165);
+  --shemagh: oklch(0.72 0.11 83);
   --chart-1: oklch(0.29 0.05 167);
   --chart-2: oklch(0.749 0.09 83);
-  --chart-3: oklch(0.62 0.16 38);
+  --chart-3: oklch(0.74 0.10 83);
   --chart-4: oklch(0.76 0.08 95);
   --chart-5: oklch(0.5 0.07 200);
   --sidebar: oklch(0.988 0.007 89);
@@ -134,12 +134,12 @@
   --input: oklch(0.99 0 0 / 16%);
   --ring: oklch(0.78 0.09 83);
   --sand: oklch(0.85 0.05 85);
-  --terracotta: oklch(0.68 0.16 38);
-  --terracotta-foreground: oklch(0.15 0.02 40);
-  --shemagh: oklch(0.66 0.2 25);
+  --terracotta: oklch(0.78 0.09 83);
+  --terracotta-foreground: oklch(0.2 0.03 165);
+  --shemagh: oklch(0.78 0.09 83);
   --chart-1: oklch(0.68 0.1 160);
   --chart-2: oklch(0.78 0.09 83);
-  --chart-3: oklch(0.68 0.16 38);
+  --chart-3: oklch(0.78 0.09 83);
   --chart-4: oklch(0.8 0.13 95);
   --chart-5: oklch(0.6 0.1 210);
   --sidebar: oklch(0.21 0.026 165);
@@ -311,7 +311,7 @@
 /* ExploreJO cinematic depth effects: lightweight CSS, no WebGL dependency. */
 .hero-stage { perspective: 1200px; isolation: isolate; }
 .hero-image { transform: scale(1.035); transform-origin: center; animation: hero-drift 22s ease-in-out infinite alternate; }
-.hero-orb { box-shadow: 0 0 70px 8px oklch(0.75 0.15 62 / 18%), inset 0 0 45px oklch(1 0 0 / 8%); animation: orb-float 9s ease-in-out infinite; }
+.hero-orb { box-shadow: 0 0 70px 8px oklch(0.78 0.09 83 / 18%), inset 0 0 45px oklch(1 0 0 / 8%); animation: orb-float 9s ease-in-out infinite; }
 .perspective-card { perspective: none; transform: none; transform-style: flat; isolation: isolate; }
 .card-3d { transform: none; transform-style: flat; transition: none; }
 .brand-panel { transform-style: preserve-3d; }
@@ -325,4 +325,18 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-image, .hero-orb { animation: none !important; }
   .card-3d { transition: none !important; }
+}
+
+
+/* Gold replaces the former orange accents across legacy screens. */
+:root {
+  --gold-line: oklch(0.74 0.10 83);
+}
+.dark {
+  --gold-line: oklch(0.78 0.09 83);
+}
+.gold-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-line) 18%, var(--gold-line) 82%, transparent);
+  border: 0;
 }

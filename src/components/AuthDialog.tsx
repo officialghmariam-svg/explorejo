@@ -65,7 +65,7 @@ export function AuthDialog({ children }: { children: ReactNode }) {
               key={m}
               onClick={() => setMode(m)}
               className={`flex-1 rounded-full py-1.5 text-xs font-medium transition-colors ${
-                mode === m ? "bg-secondary text-accent" : "text-muted-foreground"
+                mode === m ? "bg-gold-soft text-accent" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {m === "login" ? t("login") : t("signup")}

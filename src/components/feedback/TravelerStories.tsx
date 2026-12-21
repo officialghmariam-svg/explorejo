@@ -18,7 +18,7 @@ function StoryCard({ story }: { story: GeneralFeedback }) {
   const { tr } = useApp();
   const feature = optionLabel(featureOptions, story.mostUsefulFeature);
   return (
-    <article className="w-[280px] shrink-0 space-y-2.5 rounded-2xl border border-border bg-card p-4 shadow-elegant transition-transform duration-300 hover:-translate-y-1 sm:w-[320px]">
+    <article className="w-[280px] shrink-0 space-y-2.5 rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:border-gold-line sm:w-[320px]">
       <div className="flex items-center justify-between gap-2">
         <StarsRead value={story.rating} />
         {story.isDemo && <DemoBadge />}
@@ -80,8 +80,8 @@ export function TravelerStories() {
 
       {featured && (
         <div className="px-5">
-          <div className="relative overflow-hidden rounded-2xl border border-accent/40 bg-card p-5 shadow-elegant">
-            <div className="absolute inset-0 bg-hero-gradient opacity-60" />
+          <div className="gold-line-top relative overflow-hidden rounded-2xl border border-gold-line bg-card p-5 shadow-card">
+            <div className="absolute inset-0 bg-hero-gradient opacity-95" />
             <div className="relative space-y-2.5">
               <p className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-accent">
                 <Sparkles className="size-3.5" />

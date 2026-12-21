@@ -64,7 +64,7 @@ const guideIcons = { hiking: Mountain, canyon: Waves, mountain: Compass, desert:
 
 const severityStyles: Record<string, string> = {
   info: "border-border bg-secondary/50",
-  advisory: "border-chart-4/40 bg-chart-4/10",
+  advisory: "border-gold-line bg-gold-soft/70",
   warning: "border-chart-1/40 bg-chart-1/10",
   danger: "border-destructive/40 bg-destructive/10",
 };
@@ -96,7 +96,7 @@ function Safety() {
     <div className="space-y-8 pb-10">
       {/* Hero + SOS */}
       <section className="px-5 pt-6">
-        <div className="glass-panel space-y-4 rounded-3xl p-6">
+        <div className="glass-panel gold-line-top space-y-4 rounded-3xl p-6">
           <Badge className="bg-accent-gradient text-accent-foreground">
             {tr({ en: "Safety & Emergency", ar: "السلامة والطوارئ" })}
           </Badge>
@@ -144,7 +144,7 @@ function Safety() {
                 <div className="flex items-start gap-3">
                   <span
                     className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-                      urgent ? "bg-destructive/15 text-destructive" : "bg-secondary text-accent"
+                      urgent ? "bg-destructive/15 text-destructive" : "border border-gold-line bg-gold-soft text-accent"
                     }`}
                   >
                     <Icon className="size-5" aria-hidden="true" />
@@ -186,7 +186,7 @@ function Safety() {
             id="embassy-country"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
-            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground"
+            className="h-11 w-full rounded-xl border border-input bg-input-bg px-3 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
           >
             <option value="">{tr({ en: "— Choose a country —", ar: "— اختر بلداً —" })}</option>
             {embassyCountries.map((c) => (
@@ -263,8 +263,8 @@ function Safety() {
                 aria-pressed={medType === m.value}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   medType === m.value
-                    ? "border-accent bg-secondary text-accent"
-                    : "border-border text-muted-foreground hover:text-foreground"
+                    ? "border-gold-line bg-gold-soft text-accent"
+                    : "border-border text-muted-foreground hover:border-gold-line hover:text-foreground"
                 }`}
               >
                 {tr(m.label)}
@@ -413,7 +413,7 @@ function Safety() {
           <ol className="space-y-2">
             {instructions.map((i, idx) => (
               <li key={i.en} className="flex gap-3 text-xs leading-relaxed text-muted-foreground">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-[10px] font-bold text-accent">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full border border-gold-line bg-gold-soft text-[10px] font-bold text-accent">
                   {idx + 1}
                 </span>
                 {tr(i)}

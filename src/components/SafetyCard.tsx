@@ -11,10 +11,10 @@ export function SafetyCard() {
 
   return (
     <section className="px-5" aria-labelledby="safety-card-title">
-      <div className="glass-panel relative overflow-hidden rounded-2xl p-5">
-        <div className="absolute inset-0 bg-hero-gradient opacity-70" aria-hidden="true" />
+      <div className="glass-panel gold-line-top relative overflow-hidden rounded-2xl p-5">
+        <div className="absolute inset-0 bg-hero-gradient opacity-95" aria-hidden="true" />
         <div className="relative space-y-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-[11px] font-semibold text-accent">
+          <span className="inline-flex items-center gap-2 rounded-full border border-gold-line bg-card/80 px-3 py-1 text-[11px] font-semibold text-accent backdrop-blur-xs">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
             {tr({ en: "Safety & Emergency", ar: "السلامة والطوارئ" })}
           </span>

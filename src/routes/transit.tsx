@@ -186,7 +186,7 @@ const fareText = (min: number, max: number) =>
 function OptionCard({ option, index }: { option: TransitOption; index: number }) {
   const { t, tr } = useApp();
   return (
-    <div className="animate-rise space-y-3 rounded-2xl border border-border bg-card p-4 shadow-elegant">
+    <div className="animate-rise space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <Badge variant={index === 0 ? "default" : "secondary"} className="rounded-full">
@@ -210,7 +210,7 @@ function OptionCard({ option, index }: { option: TransitOption; index: number })
           const Icon = MODE_ICON[st.mode];
           return (
             <li key={i} className="relative">
-              <span className="absolute -start-[27px] top-0 flex size-5 items-center justify-center rounded-full bg-secondary text-accent ring-2 ring-card">
+              <span className="absolute -start-[27px] top-0 flex size-5 items-center justify-center rounded-full border border-gold-line bg-gold-soft text-accent ring-2 ring-card">
                 <Icon className="size-3" />
               </span>
               <p className="text-[11px] font-medium text-accent">{tr(MODE_LABEL[st.mode])}</p>
@@ -245,8 +245,8 @@ function AdviceView({ advice, from, to }: { advice: TransitAdvice; from: string;
   const { tr } = useApp();
   return (
     <div className="space-y-4">
-      <div className="animate-rise relative overflow-hidden rounded-2xl border border-accent/40 bg-card p-4 shadow-elegant">
-        <div className="absolute inset-0 bg-accent/5" />
+      <div className="animate-rise gold-line-top relative overflow-hidden rounded-2xl border border-gold-line bg-card p-4 shadow-card">
+        <div className="absolute inset-0 bg-gold-soft/45" />
         <div className="relative space-y-1.5">
           <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-widest text-accent">
             <Sparkles className="size-3.5" /> {tr({ en: "Your route", ar: "طريقك" })}
@@ -386,7 +386,7 @@ function Transit() {
             <button
               key={`${r.from}-${r.to}`}
               onClick={() => void search(r.from, r.to)}
-              className="flex w-full items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-start text-xs transition-colors hover:border-accent"
+              className="flex w-full items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-start text-xs shadow-card transition-colors hover:border-gold-line"
             >
               <span className="min-w-0 truncate">
                 {placeName(r.from)} → {placeName(r.to)}

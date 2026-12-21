@@ -47,7 +47,7 @@ export function TripRoute({
   }, [start.label, start.coords, stops.map((s) => s.label).join("|")]);
 
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-elegant">
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card">
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between gap-2 text-start"

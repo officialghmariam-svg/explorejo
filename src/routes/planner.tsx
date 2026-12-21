@@ -290,7 +290,7 @@ function Planner() {
             return (
             <li
               key={d.day}
-              className="animate-rise space-y-3 rounded-2xl border border-border bg-card p-4 shadow-elegant"
+              className="animate-rise space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card"
               style={{ animationDelay: `${idx * 80}ms` }}
             >
               <span className="absolute -start-0 ms-[-1.35rem] mt-1 flex size-5 items-center justify-center rounded-full bg-accent-gradient text-[10px] font-bold text-accent-foreground">
@@ -307,7 +307,7 @@ function Planner() {
                   {d.cost} {t("jod")}
                 </Badge>
               </div>
-              <div className="space-y-1 rounded-xl border border-accent/30 bg-accent/10 p-2.5 text-xs">
+              <div className="space-y-1 rounded-xl border border-gold-line bg-gold-soft/55 p-2.5 text-xs">
                 <p className="font-semibold">
                   {w.emoji} {tr(w.label)} {w.tempC}°C · {d.place}
                 </p>
@@ -383,7 +383,7 @@ function Planner() {
                   setRange({ from, to: addDays(from, d - 1) });
                 }}
                 className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
-                  dayCount === d ? "border-accent bg-secondary text-accent" : "border-border"
+                  dayCount === d ? "border-gold-line bg-gold-soft text-accent" : "border-border bg-card hover:border-gold-line"
                 }`}
               >
                 {d} {t("days")}
@@ -443,7 +443,7 @@ function Planner() {
                   setBudget(String(b));
                 }}
                 className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
-                  budget === String(b) ? "border-accent bg-secondary text-accent" : "border-border"
+                  budget === String(b) ? "border-gold-line bg-gold-soft text-accent" : "border-border bg-card hover:border-gold-line"
                 }`}
               >
                 {b} {t("jod")}
@@ -472,7 +472,7 @@ function Planner() {
                     setNearFirst(near);
                   }}
                   className={`rounded-2xl border p-3 text-start text-xs transition-all active:scale-[0.98] ${
-                    nearFirst === near ? "border-accent bg-secondary text-accent shadow-glow" : "border-border"
+                    nearFirst === near ? "border-gold-line bg-gold-soft text-accent shadow-card" : "border-border bg-card hover:border-gold-line"
                   }`}
                 >
                   {near ? t("proximityFirst") : t("proximityFurther")}
@@ -498,7 +498,7 @@ function Planner() {
                     setPicked((p) => (on ? p.filter((x) => x !== i.id) : [...p, i.id]))
                   }
                   className={`flex items-center gap-2.5 rounded-2xl border p-4 text-start transition-all ${
-                    on ? "border-accent bg-secondary shadow-glow" : "border-border bg-card"
+                    on ? "border-gold-line bg-gold-soft shadow-card" : "border-border bg-card hover:border-gold-line"
                   }`}
                 >
                   <Icon className={`size-5 ${on ? "text-accent" : "text-muted-foreground"}`} />
@@ -543,7 +543,7 @@ function Planner() {
                   <button
                     key={id}
                     onClick={() => setPicked((p) => p.filter((x) => x !== id))}
-                    className="rounded-full border border-accent bg-secondary px-3 py-1 text-[11px] text-accent"
+                    className="rounded-full border border-gold-line bg-gold-soft px-3 py-1 text-[11px] text-accent"
                   >
                     {id} ✕
                   </button>

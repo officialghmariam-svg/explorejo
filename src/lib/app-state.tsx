@@ -567,8 +567,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [uiLang]);
 
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.classList.toggle("dark", theme === "dark");
-  }, [theme]);
+  }, [hydrated, theme]);
 
   /**
    * Translation lookup order: generated translation for the active UI language,

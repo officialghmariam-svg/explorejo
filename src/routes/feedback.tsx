@@ -127,8 +127,8 @@ function FeedbackPage() {
   if (sent) {
     return (
       <div className="space-y-8 px-5 py-10">
-        <section className="animate-rise mx-auto max-w-md space-y-4 rounded-3xl border border-accent/40 bg-card p-8 text-center shadow-elegant">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-secondary text-3xl">
+        <section className="animate-rise gold-line-top mx-auto max-w-md space-y-4 rounded-3xl border border-gold-line bg-card p-8 text-center shadow-card">
+          <span className="mx-auto flex size-16 items-center justify-center rounded-full border border-gold-line bg-gold-soft text-3xl">
             💛
           </span>
           <h1 className="text-2xl font-bold">{tr({ en: "Thank You! 💛", ar: "شكرًا لك! 💛" })}</h1>
@@ -169,7 +169,7 @@ function FeedbackPage() {
   return (
     <div className="space-y-8 pb-6">
       <header className="space-y-2 px-5 pt-6">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-[11px] text-accent">
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-gold-line bg-gold-soft px-3 py-1 text-[11px] font-medium text-accent">
           <Heart className="size-3.5" /> ExploreJO
         </p>
         <h1 className="text-2xl font-bold leading-tight">
@@ -327,7 +327,7 @@ function FeedbackPage() {
                 className={`size-10 shrink-0 rounded-xl border text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   score === n
                     ? "border-accent bg-accent-gradient text-accent-foreground scale-105"
-                    : "border-border bg-card text-muted-foreground hover:border-accent/60"
+                    : "border-border bg-card text-muted-foreground hover:border-gold-line"
                 }`}
               >
                 {n}
@@ -352,7 +352,7 @@ function FeedbackPage() {
             <select
               value={country}
               onChange={(e) => setCountry(e.target.value)}
-              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+              className="h-10 w-full rounded-md border border-input bg-input-bg px-2 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
             >
               <option value="">{tr({ en: "Prefer not to say", ar: "أفضل عدم الإفصاح" })}</option>
               {countries.map((c) => (

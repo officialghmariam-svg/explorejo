@@ -42,7 +42,7 @@ function NotificationsPage() {
 
   return (
     <div className="space-y-5 px-5 pb-10 pt-6">
-      <div className="glass-panel space-y-3 rounded-3xl p-6">
+      <div className="glass-panel gold-line-top space-y-3 rounded-3xl p-6">
         <Badge className="bg-accent-gradient text-accent-foreground">
           {tr({ en: "Notifications", ar: "الإشعارات" })}
         </Badge>
@@ -93,7 +93,7 @@ function NotificationsPage() {
             return (
               <li
                 key={n.id}
-                className={`glass-panel rounded-2xl p-4 ${unread ? "border-accent/40" : "opacity-80"}`}
+                className={`glass-panel rounded-2xl p-4 ${unread ? "border-gold-line" : "opacity-80"}`}
               >
                 <div className="flex items-start gap-3">
                   <span

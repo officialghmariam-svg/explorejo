@@ -61,7 +61,7 @@ export function PlacesResults({ query, category }: { query: string; category?: s
         {shown.map((p, i) => (
           <li
             key={p.id}
-            className="animate-rise overflow-hidden rounded-2xl border border-border bg-card shadow-elegant transition-transform duration-200 hover:-translate-y-0.5"
+            className="animate-rise overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-gold-line"
             style={{ animationDelay: `${i * 40}ms` }}
           >
             {p.photoUrl && (

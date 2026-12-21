@@ -95,7 +95,7 @@ function About() {
   return (
     <div className="space-y-8 pb-10">
       <section className="px-5 pt-6">
-        <div className="glass-panel space-y-4 rounded-3xl p-6">
+        <div className="glass-panel gold-line-top space-y-4 rounded-3xl p-6">
           <Badge className="bg-accent-gradient text-accent-foreground">
             {tr({ en: "About Us", ar: "من نحن" })}
           </Badge>

@@ -195,7 +195,7 @@ function Scan() {
         </header>
 
         <div
-          className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-border bg-black"
+          className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-border bg-card shadow-card"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -226,19 +226,22 @@ function Scan() {
               "start-0 bottom-0 border-s-2 border-b-2",
               "end-0 bottom-0 border-e-2 border-b-2",
             ].map((c) => (
-              <span key={c} className={`absolute size-8 rounded-md border-accent ${c}`} />
+              <span
+                key={c}
+                className={`absolute size-8 rounded-md ${cameraOn || preview ? "border-gold-on-dark" : "border-accent/80"} ${c}`}
+              />
             ))}
-            {scanning && <span className="absolute inset-x-0 top-0 h-0.5 animate-scan bg-accent shadow-glow" />}
+            {scanning && <span className="absolute inset-x-0 top-0 h-0.5 animate-scan bg-gold-on-dark shadow-glow" />}
           </div>
 
           {scanning && (
-            <span className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-2 text-xs font-medium text-accent">
+            <span className="absolute inset-x-0 bottom-4 mx-auto flex w-fit items-center justify-center gap-2 rounded-full border border-gold-line/50 bg-overlay px-3 py-1.5 text-xs font-medium text-gold-on-dark backdrop-blur-xs">
               <Loader2 className="size-3.5 animate-spin" /> {t("analyzing")}
             </span>
           )}
 
           {result && !scanning && (
-            <div className="absolute inset-x-3 top-3 flex animate-rise items-center justify-between rounded-xl bg-black/70 px-3 py-2 backdrop-blur">
+            <div className="absolute inset-x-3 top-3 flex animate-rise items-center justify-between rounded-xl border border-gold-line/60 bg-overlay px-3 py-2 backdrop-blur-md">
               <span className="text-xs font-semibold text-white">{result.landmarkName}</span>
               <Badge className="bg-accent-gradient text-accent-foreground">{result.confidence}%</Badge>
             </div>

@@ -41,7 +41,7 @@ export function VerifiedNote({ status, place }: State) {
   }
   if (status === "missing") {
     return (
-      <p className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
+      <p className="flex items-center gap-1 text-[11px] text-warning">
         <TriangleAlert className="size-3.5 shrink-0" />
         {tr({ en: "Couldn't confirm this place on the map — check before you go.", ar: "ما قدرنا نتأكد من المكان على الخريطة — تأكد قبل ما تروح." })}
       </p>

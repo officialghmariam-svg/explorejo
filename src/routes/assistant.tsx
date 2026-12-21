@@ -305,7 +305,7 @@ function Assistant() {
                         setHistoryOpen(false);
                       }}
                       className={`min-w-0 flex-1 truncate rounded-xl border px-3 py-2 text-start text-xs transition-colors ${
-                        c.id === sessionId ? "border-accent bg-secondary text-accent" : "border-border hover:bg-secondary/60"
+                        c.id === sessionId ? "border-gold-line bg-gold-soft text-accent" : "border-border hover:bg-secondary/60"
                       }`}
                     >
                       {c.title || t("newChat")}
@@ -385,7 +385,7 @@ function Assistant() {
             <button
               key={c.en}
               onClick={() => submit(tr(c))}
-              className="shrink-0 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-[11px] transition-colors hover:border-accent hover:text-accent"
+              className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] transition-colors hover:border-gold-line hover:text-accent"
             >
               {tr(c)}
             </button>
@@ -397,7 +397,7 @@ function Assistant() {
             e.preventDefault();
             submit(input);
           }}
-          className="sticky bottom-2 flex items-center gap-2 rounded-full border border-border bg-background/90 p-2 backdrop-blur"
+          className="sticky bottom-2 flex items-center gap-2 rounded-full border border-border bg-surface-chrome p-2 shadow-card backdrop-blur"
         >
           <Button
             type="button"

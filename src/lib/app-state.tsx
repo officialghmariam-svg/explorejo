@@ -56,7 +56,7 @@ export const dict: Dict = {
   localFoodCulture: { en: "Local Food & Culture", ar: "الأكل والثقافة المحلية" },
   desertWonders: { en: "Desert Wonders", ar: "عجائب الصحراء" },
   googlePlacesUnavailable: { en: "Verified Google Places are unavailable right now", ar: "الأماكن الموثّقة من Google غير متاحة حالياً" },
-  placesApiUnavailable: { en: "Google Places is not configured for this deployment. Add VITE_GOOGLE_PLACES_API_KEY to Vercel to enable live place verification.", ar: "خدمة Google Places غير مهيأة لهذا النشر. أضيفي VITE_GOOGLE_PLACES_API_KEY إلى Vercel لتفعيل التحقق المباشر من الأماكن." },
+  placesApiUnavailable: { en: "Google Places is not configured for this deployment. Add GOOGLE_PLACES_API_KEY to the Vercel server environment and redeploy to enable live place verification.", ar: "خدمة Google Places غير مهيأة لهذا النشر. أضيفي GOOGLE_PLACES_API_KEY إلى متغيرات بيئة الخادم في Vercel ثم أعيدي النشر لتفعيل التحقق المباشر من الأماكن." },
   placesSearchUnavailable: { en: "Google Places could not complete this search. Please try again.", ar: "تعذّر على Google Places إكمال البحث. جرّبي مرة ثانية." },
   placesNotFound: { en: "No matching Google Places listing with a verified Jordan address and coordinates was found.", ar: "ما لقينا نتيجة مطابقة في Google Places بعنوان وإحداثيات مؤكدة داخل الأردن." },
   searchPlacesHint: { en: "Search for a real place in Jordan. Results appear only when Google Places returns a listing with a Jordan address and real coordinates.", ar: "ابحثي عن مكان حقيقي في الأردن. النتائج بتظهر فقط لما ترجع Google Places عنواناً وإحداثيات فعلية داخل الأردن." },

@@ -139,15 +139,11 @@ export function QuickActionsSection() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6 lg:gap-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5 lg:gap-3">
         {quickActions.map((item, i) => {
           const Icon = item.icon;
-          const isExploreFeatured = i === 0;
-          const spanClass = isExploreFeatured
-            ? "sm:col-span-2 sm:flex-row lg:col-span-3 lg:flex-col"
-            : item.featured
-              ? "sm:flex-col lg:col-span-3 lg:flex-col"
-              : "sm:flex-col lg:col-span-2 lg:flex-col";
+          const isExploreFeatured = false;
+          const spanClass = "flex-col";
 
           return (
             <Link
@@ -158,13 +154,7 @@ export function QuickActionsSection() {
             >
               {/* Crisp image frame — clean photo with no muddy overlay */}
               <div
-                className={`relative min-h-[112px] shrink-0 overflow-hidden bg-muted ${
-                  isExploreFeatured
-                    ? "w-[126px] sm:w-[46%] sm:aspect-[3/2] sm:border-e sm:border-gold-line/60 lg:w-full lg:aspect-[16/9] lg:border-e-0"
-                    : item.featured
-                      ? "w-[126px] sm:w-full sm:aspect-[3/2] lg:aspect-[16/9]"
-                      : "w-[126px] sm:w-full sm:aspect-[3/2] lg:aspect-[3/2]"
-                }`}
+                className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted"
               >
                 <img
                   src={item.image}
@@ -197,16 +187,16 @@ export function QuickActionsSection() {
                 }`}
               >
                 <div className="space-y-1">
-                  <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-card-foreground transition-colors group-hover:text-accent">
+                  <h3 className="text-[13px] font-semibold leading-snug tracking-tight text-card-foreground transition-colors group-hover:text-accent">
                     {tr(item.title)}
                   </h3>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                  <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
                     {tr(item.description)}
                   </p>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent">
                     {tr(item.cta)}
                     <ArrowRight
                       className="size-3.5 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"

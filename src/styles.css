@@ -340,3 +340,14 @@
   background: linear-gradient(90deg, transparent, var(--gold-line) 18%, var(--gold-line) 82%, transparent);
   border: 0;
 }
+
+.explore-home .home-section-label::after {
+  content: "";
+  display: inline-block;
+  width: 2.25rem;
+  height: 1px;
+  margin-inline-start: .75rem;
+  vertical-align: middle;
+  background: var(--gold-line);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--gold-line) 30%, transparent);
+}

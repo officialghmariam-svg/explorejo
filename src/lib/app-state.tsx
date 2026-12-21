@@ -639,8 +639,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (uiLang === "en") return v.en;
       const translations = generatedTranslations[uiLang];
       if (!translations) return v.en;
-      const key = Object.keys(dict).find((candidate) => dict[candidate]?.en === v.en && translations[candidate]);
-      return key ? translations[key]! : v.en;
+
+      // Content records often pass bilingual objects directly rather than a
+      // dictionary key. Match the complete pair first, then either locale,
+      // so equivalent records are not left in English unnecessarily.
+      const entries = Object.entries(dict) as [string, { en: string; ar: string }][];
+      const match =
+        entries.find(([key, value]) => Boolean(translations[key]) && value.en === v.en && value.ar === v.ar) ??
+        entries.find(([key, value]) => Boolean(translations[key]) && value.en === v.en) ??
+        entries.find(([key, value]) => Boolean(translations[key]) && value.ar === v.ar);
+      return match ? translations[match[0]] ?? v.en : v.en;
     },
     [uiLang],
   );

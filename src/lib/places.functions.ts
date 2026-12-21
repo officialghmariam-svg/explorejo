@@ -30,7 +30,7 @@ const API = "https://places.googleapis.com/v1";
 export const lookupGooglePlaces = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => PlacesLookupInput.parse(input))
   .handler(async ({ data }) => {
-    const key = process.env["GOOGLE_PLACES_API_KEY"]?.trim();
+    const key = (process.env["GOOGLE_PLACES_API_KEY"] ?? process.env["GOOGLE_PLACES_API_KEY_vite"] ?? process.env["VITE_GOOGLE_PLACES_API_KEY"])?.trim();
     if (!key) return { configured: false, places: [] as GooglePlace[] };
 
     const textQuery = data.mode === "search"

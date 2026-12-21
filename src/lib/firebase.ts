@@ -2,9 +2,13 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import {
   createUserWithEmailAndPassword,
   getAuth,
+  EmailAuthProvider,
   GoogleAuthProvider,
   onAuthStateChanged,
+  linkWithCredential,
+  linkWithPopup,
   signInWithEmailAndPassword,
+  signInAnonymously,
   signInWithPopup,
   signOut,
   updateProfile,
@@ -46,18 +50,24 @@ export function db(): Firestore {
   return getFirestore(firebaseApp());
 }
 
-export type CloudUser = { uid: string; name: string; email: string };
+export type CloudUser = { uid: string; name: string; email: string; guest: boolean };
 
 function toCloudUser(u: FirebaseUser): CloudUser {
   return {
     uid: u.uid,
     name: u.displayName || u.email?.split("@")[0] || "Explorer",
     email: u.email ?? "",
+    guest: u.isAnonymous,
   };
 }
 
 export function watchAuth(cb: (u: CloudUser | null) => void): () => void {
   return onAuthStateChanged(auth(), (u) => cb(u ? toCloudUser(u) : null));
+}
+
+export async function cloudGuest(): Promise<CloudUser> {
+  const cred = await signInAnonymously(auth());
+  return toCloudUser(cred.user);
 }
 
 export async function cloudLogin(email: string, password: string): Promise<CloudUser> {
@@ -66,7 +76,11 @@ export async function cloudLogin(email: string, password: string): Promise<Cloud
 }
 
 export async function cloudSignup(name: string, email: string, password: string): Promise<CloudUser> {
-  const cred = await createUserWithEmailAndPassword(auth(), email, password);
+  const current = auth().currentUser;
+  const credential = EmailAuthProvider.credential(email, password);
+  const cred = current?.isAnonymous
+    ? await linkWithCredential(current, credential)
+    : await createUserWithEmailAndPassword(auth(), email, password);
   if (name) await updateProfile(cred.user, { displayName: name });
   return { ...toCloudUser(cred.user), name: name || toCloudUser(cred.user).name };
 }
@@ -74,7 +88,10 @@ export async function cloudSignup(name: string, email: string, password: string)
 export async function cloudGoogleLogin(): Promise<CloudUser> {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  const cred = await signInWithPopup(auth(), provider);
+  const current = auth().currentUser;
+  const cred = current?.isAnonymous
+    ? await linkWithPopup(current, provider)
+    : await signInWithPopup(auth(), provider);
   return toCloudUser(cred.user);
 }
 
@@ -91,6 +108,7 @@ export function authErrorMessage(err: unknown): { en: string; ar: string } {
     case "auth/user-not-found":
       return { en: "Wrong email or password.", ar: "الإيميل أو كلمة السر غلط." };
     case "auth/email-already-in-use":
+    case "auth/credential-already-in-use":
       return { en: "This email already has an account. Log in instead.", ar: "هاد الإيميل إله حساب، سجّل دخول." };
     case "auth/weak-password":
       return { en: "Password must be at least 6 characters.", ar: "كلمة السر لازم تكون 6 أحرف على الأقل." };
@@ -122,8 +140,9 @@ export function authErrorMessage(err: unknown): { en: string; ar: string } {
  *   users/{uid}/data/scans   → { scans }
  *   users/{uid}/data/chats   → { chatSessions }
  *   users/{uid}/data/notifications → { readIds }
+ *   users/{uid}/data/searches → { searches }
  */
-export type CloudPart = "prefs" | "trips" | "scans" | "chats" | "notifications";
+export type CloudPart = "prefs" | "trips" | "scans" | "chats" | "notifications" | "searches";
 
 /** Firestore rejects `undefined`; a JSON round-trip drops those fields. */
 function clean<T>(v: T): T {

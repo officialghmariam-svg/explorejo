@@ -1,11 +1,11 @@
-import { BadgeCheck, MapPin, TriangleAlert } from "lucide-react";
+import { BadgeCheck, LoaderCircle, MapPin, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useApp } from "@/lib/app-state";
 import { mapsSearchUrl } from "@/lib/maps";
 import { verifyPlace, type VerifiedPlace } from "@/lib/services/placesService";
 
-type State = { status: "unchecked" | "checking" | "found" | "missing"; place?: VerifiedPlace };
+type State = { status: "unchecked" | "unavailable" | "checking" | "found" | "missing"; place?: VerifiedPlace };
 
 /** Checks a suggested restaurant/hotel on Google Places and gives the exact map link. */
 export function useVerifiedPlace(name: string, area: string): State & { mapsUrl: string } {
@@ -13,12 +13,10 @@ export function useVerifiedPlace(name: string, area: string): State & { mapsUrl:
   useEffect(() => {
     let alive = true;
     const job = verifyPlace(name, area);
-    if (!job) {
-      setState({ status: "unchecked" });
-      return;
-    }
     setState({ status: "checking" });
-    void job.then((place) => alive && setState(place ? { status: "found", place } : { status: "missing" }));
+    void job
+      .then((place) => alive && setState(place ? { status: "found", place } : { status: "missing" }))
+      .catch(() => alive && setState({ status: "unavailable" }));
     return () => {
       alive = false;
     };
@@ -27,23 +25,33 @@ export function useVerifiedPlace(name: string, area: string): State & { mapsUrl:
 }
 
 export function VerifiedNote({ status, place }: State) {
-  const { tr } = useApp();
+  const { t } = useApp();
   if (status === "found" && place) {
     return (
       <p className="flex items-start gap-1 text-[11px] text-muted-foreground">
         <BadgeCheck className="mt-0.5 size-3.5 shrink-0 text-primary" />
-        <span>
-          {tr({ en: "Found on Google Maps", ar: "موجود على خرائط Google" })}
-          {place.rating ? ` · ★ ${place.rating.toFixed(1)}` : ""} · {place.address}
-        </span>
+        <span>{t("verifiedGoogleListing")}{place.rating ? ` · ★ ${place.rating.toFixed(1)}` : ""} · {place.address}</span>
+      </p>
+    );
+  }
+  if (status === "checking") {
+    return (
+      <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+        <LoaderCircle className="size-3.5 animate-spin" /> {t("checkingGooglePlace")}
+      </p>
+    );
+  }
+  if (status === "unavailable") {
+    return (
+      <p className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
+        <TriangleAlert className="size-3.5 shrink-0" /> {t("googlePlacesNotConfigured")}
       </p>
     );
   }
   if (status === "missing") {
     return (
       <p className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
-        <TriangleAlert className="size-3.5 shrink-0" />
-        {tr({ en: "Couldn't confirm this place on the map — check before you go.", ar: "ما قدرنا نتأكد من المكان على الخريطة — تأكد قبل ما تروح." })}
+        <TriangleAlert className="size-3.5 shrink-0" /> {t("googlePlaceNotConfirmed")}
       </p>
     );
   }

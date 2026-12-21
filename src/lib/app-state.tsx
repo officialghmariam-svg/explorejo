@@ -14,6 +14,7 @@ import { isLangCode, langDef, setActiveUiLang, type LangCode } from "@/lib/langu
 import { loadSfxPreference, setSfxEnabled } from "@/lib/sfx";
 import {
   cloudGoogleLogin,
+  cloudGuest,
   cloudLogin,
   cloudLogout,
   cloudSignup,
@@ -49,6 +50,46 @@ export const dict: Dict = {
   },
   ctaPlanTrip: { en: "Plan my trip", ar: "خطط رحلتي" },
   ctaScan: { en: "Scan a landmark", ar: "امسح معلماً" },
+  discoverJordan: { en: "Discover Jordan", ar: "اكتشف الأردن" },
+  historyHeritage: { en: "History & Heritage", ar: "التاريخ والتراث" },
+  natureAdventure: { en: "Nature & Adventure", ar: "الطبيعة والمغامرة" },
+  localFoodCulture: { en: "Local Food & Culture", ar: "الأكل والثقافة المحلية" },
+  desertWonders: { en: "Desert Wonders", ar: "عجائب الصحراء" },
+  googlePlacesUnavailable: { en: "Verified Google Places are unavailable right now", ar: "الأماكن الموثّقة من Google غير متاحة حالياً" },
+  placesApiUnavailable: { en: "Google Places is not configured for this deployment. Add VITE_GOOGLE_PLACES_API_KEY to Vercel to enable live place verification.", ar: "خدمة Google Places غير مهيأة لهذا النشر. أضيفي VITE_GOOGLE_PLACES_API_KEY إلى Vercel لتفعيل التحقق المباشر من الأماكن." },
+  placesSearchUnavailable: { en: "Google Places could not complete this search. Please try again.", ar: "تعذّر على Google Places إكمال البحث. جرّبي مرة ثانية." },
+  placesNotFound: { en: "No matching Google Places listing with a verified Jordan address and coordinates was found.", ar: "ما لقينا نتيجة مطابقة في Google Places بعنوان وإحداثيات مؤكدة داخل الأردن." },
+  searchPlacesHint: { en: "Search for a real place in Jordan. Results appear only when Google Places returns a listing with a Jordan address and real coordinates.", ar: "ابحثي عن مكان حقيقي في الأردن. النتائج بتظهر فقط لما ترجع Google Places عنواناً وإحداثيات فعلية داخل الأردن." },
+  searchPlaces: { en: "Search places in Jordan…", ar: "ابحث عن أماكن في الأردن…" },
+  search: { en: "Search", ar: "بحث" },
+  showOnMap: { en: "Show on map", ar: "اعرض على الخريطة" },
+  placeNotVerified: { en: "This stop has not been verified by Google Places. Its AI-provided coordinates are hidden.", ar: "لم يتم التحقق من هذه الوجهة عبر Google Places، لذلك أخفينا الإحداثيات التي اقترحها الذكاء الاصطناعي." },
+  dayMainPlace: { en: "Main destination", ar: "الوجهة الرئيسية" },
+  verifiedGoogleListing: { en: "Verified Google Places listing", ar: "موقع موثّق على Google Places" },
+  checkingGooglePlace: { en: "Checking this place on Google Places…", ar: "نتحقق من المكان عبر Google Places…" },
+  googlePlaceNotConfirmed: { en: "No matching Google Places listing was found. Treat this suggestion as unconfirmed.", ar: "لم نعثر على نتيجة مطابقة في Google Places. اعتبر هذا الاقتراح غير مؤكد." },
+  googlePlacesNotConfigured: { en: "Google Places verification is unavailable. This suggestion is not verified.", ar: "التحقق من Google Places غير متاح. هذا الاقتراح غير موثّق." },
+  visionNotVerified: { en: "We could not confidently match this image to a landmark in the ExploreJO catalogue. No history, location, visitor tips or audio guide are shown for an unconfirmed image.", ar: "ما قدرنا نطابق الصورة بثقة مع معلم في دليل ExploreJO. لذلك ما بنعرض تاريخ أو موقع أو نصائح زيارة أو دليل صوتي لصورة غير مؤكدة." },
+  discoveryIntro: { en: "Choose a feeling. We’ll help you find the place.", ar: "اختَر التجربة، وإحنا بنساعدك تلاقي المكان." },
+  discoveryHistorySubtitle: { en: "Walk through stories carved in stone", ar: "امشِ بين حكايات محفورة بالحجر" },
+  discoveryNatureSubtitle: { en: "Find your next outdoor escape", ar: "اكتشف مغامرتك القادمة بالطبيعة" },
+  discoveryFoodSubtitle: { en: "Taste the spirit of Jordan", ar: "تذوّق روح الأردن" },
+  discoveryDesertSubtitle: { en: "A different kind of quiet", ar: "هدوء وتجربة من نوع مختلف" },
+  discoverWithScan: { en: "Explore with Smart Scan", ar: "اكتشف بالمسح الذكي" },
+  placesToRemember: { en: "Places to Remember", ar: "أماكن تستحق الزيارة" },
+  suggestedTouristAttractions: { en: "Tourist attractions", ar: "معالم سياحية" },
+  suggestedRestaurantsAmman: { en: "Restaurants in Amman", ar: "مطاعم في عمّان" },
+  suggestedHotelsPetra: { en: "Hotels in Petra", ar: "فنادق في البتراء" },
+  suggestedCafesAqaba: { en: "Cafes in Aqaba", ar: "كافيهات في العقبة" },
+  transitAdviceEstimated: { en: "These are AI-assisted route suggestions and estimated fares/times, not live bus departures or guaranteed service. Confirm the route with the operator before travelling.", ar: "هذه اقتراحات مسارات بمساعدة الذكاء الاصطناعي وأوقات وأجور تقديرية، وليست مواعيد باصات مباشرة أو خدمة مضمونة. تأكد من المسار مع المشغّل قبل السفر." },
+  placeVerificationUnavailable: { en: "Google Places verification is unavailable. Treat this stop as unconfirmed.", ar: "التحقق من Google Places غير متاح. اعتبر هذه الوجهة غير مؤكدة." },
+  verifiedGooglePlace: { en: "Verified listing on Google Places", ar: "موقع موثّق على Google Places" },
+  searchHistory: { en: "Recent searches", ar: "عمليات البحث الأخيرة" },
+  noSearchHistory: { en: "No searches yet.", ar: "ما في عمليات بحث لحد الآن." },
+  searchPlace: { en: "Place", ar: "مكان" },
+  searchTrip: { en: "Trip plan", ar: "تخطيط رحلة" },
+  searchTransit: { en: "Route", ar: "مسار" },
+  searchAssistant: { en: "AI question", ar: "سؤال للمرشد" },
   quickActions: { en: "Quick actions", ar: "إجراءات سريعة" },
   trending: { en: "Trending in Jordan", ar: "الأكثر رواجاً في الأردن" },
   planTitle: { en: "AI Trip Planner", ar: "مخطط الرحلات الذكي" },
@@ -101,8 +142,8 @@ export const dict: Dict = {
   walk: { en: "Walk to stop", ar: "المشي للموقف" },
   routes: { en: "Popular routes", ar: "المسارات الشائعة" },
   noRoute: { en: "No direct service — try Tabarbour or Mujamma' Janoubi hubs.", ar: "لا توجد رحلة مباشرة — جرّب مجمع طبربور أو المجمع الجنوبي." },
-  exploreTitle: { en: "Local Crafts & Food", ar: "الحرف والمطاعم المحلية" },
-  exploreSub: { en: "Authentic micro-merchants near you.", ar: "بائعون محليون أصليون قريبون منك." },
+  exploreTitle: { en: "Explore real places in Jordan", ar: "اكتشف أماكن حقيقية في الأردن" },
+  exploreSub: { en: "Find verified places, real addresses and map coordinates — no made-up pins or unconfirmed listings.", ar: "اعثر على أماكن موثوقة وعناوين وإحداثيات حقيقية — بدون علامات خريطة وهمية أو نتائج غير مؤكدة." },
   filters: { en: "Filters", ar: "الفلاتر" },
   anyBudget: { en: "Any budget", ar: "أي ميزانية" },
   rating: { en: "Rating", ar: "التقييم" },
@@ -367,6 +408,7 @@ export type ScanRecord = {
 export type ChatTurn = { id: string; role: "user" | "assistant"; content: string; fallback?: boolean };
 
 export type ChatSession = { id: string; title: string; at: number; lang: Lang; messages: ChatTurn[] };
+export type SearchRecord = { id: string; query: string; kind: "place" | "trip" | "transit" | "assistant"; at: number };
 
 export type Coords = { lat: number; lng: number };
 export type LocationStatus = "idle" | "granted" | "denied" | "unavailable";
@@ -401,6 +443,8 @@ type AppState = {
   continueAsGuest: () => void;
   logout: () => void;
   scans: ScanRecord[];
+  searches: SearchRecord[];
+  recordSearch: (query: string, kind: SearchRecord["kind"]) => void;
   recordScan: (record: Omit<ScanRecord, "id" | "at">) => ScanRecord;
   activeScan: ScanRecord | null;
   setActiveScan: (s: ScanRecord | null) => void;
@@ -431,6 +475,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [savedItineraries, setSaved] = useState<Itinerary[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [scans, setScans] = useState<ScanRecord[]>([]);
+  const [searches, setSearches] = useState<SearchRecord[]>([]);
   const [activeScan, setActiveScan] = useState<ScanRecord | null>(null);
   const [activeItinerary, setActiveItinerary] = useState<Itinerary | null>(null);
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
@@ -450,6 +495,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           savedItineraries?: Itinerary[];
           user?: User | null;
           scans?: ScanRecord[];
+          searches?: SearchRecord[];
           activeItinerary?: Itinerary | null;
           chatSessions?: ChatSession[];
         };
@@ -459,6 +505,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (parsed.savedItineraries) setSaved(parsed.savedItineraries);
         if (parsed.user) setUser(parsed.user);
         if (parsed.scans) setScans(parsed.scans.filter((s) => s && s.landmarkId));
+        if (parsed.searches) setSearches(parsed.searches.filter((s) => s && s.query).slice(0, 100));
         if (parsed.activeItinerary) setActiveItinerary(parsed.activeItinerary);
         if (parsed.chatSessions) setChatSessions(parsed.chatSessions.filter((c) => c && c.id));
       }
@@ -482,6 +529,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           savedItineraries,
           user,
           scans,
+          searches,
           activeItinerary,
           chatSessions,
         }),
@@ -489,13 +537,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       /* storage full or unavailable */
     }
-  }, [hydrated, uiLang, sfx, theme, savedItineraries, user, scans, activeItinerary, chatSessions]);
+  }, [hydrated, uiLang, sfx, theme, savedItineraries, user, scans, searches, activeItinerary, chatSessions]);
 
   /* ---------- Cloud sync (Firebase) ---------- */
   // uid whose cloud data has been loaded; saving starts only after that, so we never overwrite cloud data with an empty state.
   const [cloudUid, setCloudUid] = useState<string | null>(null);
-  const latest = useRef({ uiLang, theme, savedItineraries, activeItinerary, scans, chatSessions });
-  latest.current = { uiLang, theme, savedItineraries, activeItinerary, scans, chatSessions };
+  const latest = useRef({ uiLang, theme, savedItineraries, activeItinerary, scans, searches, chatSessions });
+  latest.current = { uiLang, theme, savedItineraries, activeItinerary, scans, searches, chatSessions };
 
   useEffect(() => {
     if (!hydrated || !firebaseEnabled) return;
@@ -505,13 +553,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUser((prev) => (prev && !prev.guest ? null : prev));
         return;
       }
-      setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
+      setUser({ name: cu.name, email: cu.email, guest: cu.guest, uid: cu.uid });
       try {
-        const [prefs, trips, scanDoc, chats] = await Promise.all([
+        const [prefs, trips, scanDoc, chats, searchDoc] = await Promise.all([
           loadPart<{ lang?: string; theme?: Theme }>(cu.uid, "prefs"),
           loadPart<{ savedItineraries?: Itinerary[]; activeItinerary?: Itinerary | null }>(cu.uid, "trips"),
           loadPart<{ scans?: ScanRecord[] }>(cu.uid, "scans"),
           loadPart<{ chatSessions?: ChatSession[] }>(cu.uid, "chats"),
+          loadPart<{ searches?: SearchRecord[] }>(cu.uid, "searches"),
         ]);
         if (prefs?.lang && isLangCode(prefs.lang)) setUiLang(prefs.lang);
         if (prefs?.theme) setTheme(prefs.theme);
@@ -522,6 +571,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         if (scanDoc) setScans((scanDoc.scans ?? []).filter((x) => x && x.landmarkId));
         if (chats) setChatSessions((chats.chatSessions ?? []).filter((c) => c && c.id));
+        if (searchDoc) setSearches((searchDoc.searches ?? []).filter((s) => s && s.query).slice(0, 100));
       } catch (err) {
         console.error("[cloud] load failed", err);
       }
@@ -558,6 +608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [scans],
   );
   useCloudSave("chats", () => ({ chatSessions: latest.current.chatSessions }), [chatSessions]);
+  useCloudSave("searches", () => ({ searches: latest.current.searches }), [searches]);
 
   useEffect(() => {
     const el = document.documentElement;
@@ -582,7 +633,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [uiLang, lang],
   );
-  const tr = useCallback((v: { en: string; ar: string }) => v[lang], [lang]);
+  const tr = useCallback(
+    (v: { en: string; ar: string }) => {
+      if (uiLang === "ar") return v.ar;
+      if (uiLang === "en") return v.en;
+      const translations = generatedTranslations[uiLang];
+      if (!translations) return v.en;
+      const key = Object.keys(dict).find((candidate) => dict[candidate]?.en === v.en && translations[candidate]);
+      return key ? translations[key]! : v.en;
+    },
+    [uiLang],
+  );
 
   const value = useMemo<AppState>(
     () => ({
@@ -627,13 +688,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const cu = await cloudGoogleLogin();
         setUser({ name: cu.name, email: cu.email, guest: false, uid: cu.uid });
       },
-      continueAsGuest: () => setUser({ name: "Guest Explorer", email: "", guest: true }),
+      continueAsGuest: () => {
+        if (firebaseEnabled) {
+          cloudGuest().then((cu) => setUser({ name: cu.name, email: cu.email, guest: true, uid: cu.uid }))
+            .catch((err) => { console.error("[cloud] anonymous guest sign-in failed", err); setUser({ name: "Guest Explorer", email: "", guest: true }); });
+        } else setUser({ name: "Guest Explorer", email: "", guest: true });
+      },
       logout: () => {
         if (firebaseEnabled && user?.uid) {
           // Stop syncing first, then clear this account's data from the device.
           setCloudUid(null);
           setSaved([]);
           setScans([]);
+          setSearches([]);
           setChatSessions([]);
           setActiveItinerary(null);
           setActiveScan(null);
@@ -643,6 +710,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUser(null);
       },
       scans,
+      searches,
+      recordSearch: (query, kind) => {
+        const clean = query.trim();
+        if (clean.length < 2) return;
+        const entry: SearchRecord = { id: `${kind}-${Date.now()}`, query: clean.slice(0, 160), kind, at: Date.now() };
+        setSearches((prev) => [entry, ...prev.filter((x) => !(x.kind === kind && x.query.toLowerCase() === clean.toLowerCase()))].slice(0, 100));
+      },
       recordScan: (record) => {
         const entry: ScanRecord = {
           ...record,
@@ -687,6 +761,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       savedItineraries,
       user,
       scans,
+      searches,
       activeScan,
       activeItinerary,
       chatSessions,

@@ -46,12 +46,12 @@ export function DailyFactCard() {
 
   return (
     <section className="px-5">
-      <article className="glass-panel animate-rise relative overflow-hidden rounded-2xl p-5">
-        <div className="bedouin-pattern pointer-events-none absolute inset-0 opacity-25" />
+      <article className="glass-panel gold-line-top animate-rise relative overflow-hidden rounded-2xl p-5">
+        <div className="bedouin-pattern pointer-events-none absolute inset-0 opacity-20" />
         <div className="relative space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-accent">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-gold-line bg-gold-soft text-accent">
                 <Lightbulb className="size-5" />
               </span>
               <div>

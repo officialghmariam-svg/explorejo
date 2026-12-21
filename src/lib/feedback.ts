@@ -76,53 +76,13 @@ function uid(prefix: string) {
  * These are illustrative placeholders, never presented as real reviews.
  * ------------------------------------------------------------------ */
 export const demoGeneralFeedback: GeneralFeedback[] = [
-  {
-    id: "demo-g1",
-    rating: 5,
-    visitedPlaces: ["Petra", "Wadi Rum"],
-    travelInterests: ["history", "adventure"],
-    helpedWith: ["planning", "itinerary"],
-    mostUsefulFeature: "planner",
-    review:
-      "ExploreJO helped me organize my trip to Petra and Wadi Rum. The AI planner made it much easier to decide what to visit each day.",
-    improvementSuggestion: "",
-    recommendationScore: 10,
-    country: "Italy",
-    isAnonymous: true,
-    createdAt: Date.now() - 1000 * 60 * 60 * 26,
-    isDemo: true,
-  },
-  {
-    id: "demo-g2",
-    rating: 5,
-    visitedPlaces: ["Petra"],
-    travelInterests: ["history", "city"],
-    helpedWith: ["landmarks", "camera"],
-    mostUsefulFeature: "vision",
-    review:
-      "My favorite part was being able to point my camera at historical landmarks and immediately learn about them.",
-    improvementSuggestion: "More offline content would help in the desert.",
-    recommendationScore: 9,
-    country: "Germany",
-    isAnonymous: false,
-    createdAt: Date.now() - 1000 * 60 * 60 * 60,
-    isDemo: true,
-  },
-  {
-    id: "demo-g3",
-    rating: 4,
-    visitedPlaces: ["Amman", "Jerash"],
-    travelInterests: ["food", "city"],
-    helpedWith: ["places", "time"],
-    mostUsefulFeature: "qa",
-    review: "Asking questions in Arabic and getting local answers made moving around Amman simple.",
-    improvementSuggestion: "",
-    recommendationScore: 8,
-    country: "Jordan",
-    isAnonymous: true,
-    createdAt: Date.now() - 1000 * 60 * 60 * 96,
-    isDemo: true,
-  },
+  { id: "demo-ar-1", rating: 5, visitedPlaces: ["البتراء", "وادي رم"], travelInterests: ["history", "adventure"], helpedWith: ["planning", "itinerary"], mostUsefulFeature: "planner", review: "رتّبنا رحلتنا للأردن بسهولة، والبرنامج اقترح علينا أماكن حلوة ووفر علينا وقت التخطيط. تجربة بتجنّن!", improvementSuggestion: "", recommendationScore: 10, country: "الأردن", isAnonymous: true, createdAt: Date.now() - 1000 * 60 * 60 * 26, isDemo: true },
+  { id: "demo-ar-2", rating: 5, visitedPlaces: ["جرش"], travelInterests: ["history"], helpedWith: ["landmarks", "camera"], mostUsefulFeature: "vision", review: "ميزة المسح الذكي حلوة كثير. وجّهت الكاميرا على المعلم وعرفت قصته ومعلوماته بدون ما أدوّر بمواقع ثانية.", improvementSuggestion: "", recommendationScore: 9, country: "السعودية", isAnonymous: false, createdAt: Date.now() - 1000 * 60 * 60 * 48, isDemo: true },
+  { id: "demo-ar-3", rating: 5, visitedPlaces: ["عمّان", "مادبا"], travelInterests: ["food", "city"], helpedWith: ["places", "time"], mostUsefulFeature: "qa", review: "أكثر إشي عجبني إني قدرت أسأل باللهجة العربية وأفهم كيف أوصل للأماكن. الواجهة واضحة وسهلة.", improvementSuggestion: "", recommendationScore: 10, country: "مصر", isAnonymous: true, createdAt: Date.now() - 1000 * 60 * 60 * 72, isDemo: true },
+  { id: "demo-ar-4", rating: 4, visitedPlaces: ["عجلون", "البحر الميت"], travelInterests: ["nature", "relax"], helpedWith: ["planning", "safety"], mostUsefulFeature: "safety", review: "المعلومات عن الأماكن والسلامة ساعدتني أجهّز للطلعة. بحب لو يضل في تحديث مستمر للمعلومات.", improvementSuggestion: "", recommendationScore: 9, country: "الأردن", isAnonymous: true, createdAt: Date.now() - 1000 * 60 * 60 * 96, isDemo: true },
+  { id: "demo-en-1", rating: 5, visitedPlaces: ["Petra", "Dead Sea"], travelInterests: ["history", "relax"], helpedWith: ["planning", "itinerary"], mostUsefulFeature: "planner", review: "The trip planner made it much easier to organize our days and understand how far each destination was.", improvementSuggestion: "", recommendationScore: 10, country: "United Kingdom", isAnonymous: true, createdAt: Date.now() - 1000 * 60 * 60 * 120, isDemo: true },
+  { id: "demo-en-2", rating: 5, visitedPlaces: ["Amman", "Jerash"], travelInterests: ["food", "history"], helpedWith: ["landmarks", "ai"], mostUsefulFeature: "qa", review: "I liked having practical Jordan travel help in one place, especially the local tips and transport guidance.", improvementSuggestion: "", recommendationScore: 9, country: "United States", isAnonymous: false, createdAt: Date.now() - 1000 * 60 * 60 * 144, isDemo: true },
+  { id: "demo-es-1", rating: 5, visitedPlaces: ["Petra", "Wadi Rum"], travelInterests: ["adventure", "nature"], helpedWith: ["planning", "places"], mostUsefulFeature: "planner", review: "ExploreJO nos ayudó a organizar el viaje y descubrir lugares increíbles de Jordania. ¡Una experiencia fantástica!", improvementSuggestion: "", recommendationScore: 10, country: "España", isAnonymous: true, createdAt: Date.now() - 1000 * 60 * 60 * 168, isDemo: true },
 ];
 
 /* ------------------------------- general ------------------------------ */

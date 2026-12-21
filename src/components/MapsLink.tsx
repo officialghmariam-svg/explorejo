@@ -40,7 +40,7 @@ export function MapsLink({
         rel="noopener noreferrer"
         aria-label={`${text} — ${query}`}
         title={`${text} — ${query}`}
-        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-accent transition-colors hover:bg-secondary ${className ?? ""}`}
+        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-accent transition-colors hover:border-gold-line hover:bg-gold-soft ${className ?? ""}`}
       >
         <Icon className="size-3.5" />
       </a>

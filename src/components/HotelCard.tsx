@@ -29,7 +29,7 @@ export function HotelCard({
   const bookingUrl = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${hotel.name} ${hotel.area} Jordan`)}`;
 
   return (
-    <div className="space-y-1.5 rounded-xl border border-accent/25 bg-secondary/40 p-3 text-xs transition-colors hover:border-accent/50">
+    <div className="space-y-1.5 rounded-xl border border-gold-line bg-secondary/40 p-3 text-xs transition-colors hover:border-accent/60">
       <div className="flex items-start justify-between gap-2">
         <p className="flex items-center gap-1.5 font-semibold">
           <BedDouble className="size-3.5 text-accent" /> {t("hotelPick")}

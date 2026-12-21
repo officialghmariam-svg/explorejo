@@ -17,11 +17,15 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="mt-10 border-t border-border bg-secondary/30">
+    <footer className="mt-10 border-t border-border bg-surface-footer">
+      <div className="gold-line w-full" aria-hidden="true" />
       <div className="mx-auto w-full max-w-[520px] space-y-5 px-5 py-8 md:max-w-3xl lg:max-w-7xl">
         <div className="grid gap-5 md:grid-cols-3">
           <div className="space-y-2">
-            <p className="text-sm font-bold">ExploreJO</p>
+            <p className="flex items-center gap-2 text-sm font-bold">
+              ExploreJO
+              <span className="gold-rule" aria-hidden="true" />
+            </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {tr({
                 en: "An AI travel companion for Jordan — built by Waood Al-Khazaleh, Mariam Ghazzawi and Hala Abushendi.",

@@ -3,7 +3,7 @@
  * traveller's starting point and compute one leg per consecutive pair using the
  * existing deterministic routing service (never invented numbers).
  */
-import { distanceKm, resolvePlace } from "@/lib/jordan-places";
+import { distanceKm } from "@/lib/jordan-places";
 import { parseCoords } from "@/lib/maps";
 import { travelPlan, cheapestOption, type TravelPlan } from "@/lib/services/routingService";
 
@@ -12,9 +12,9 @@ export type Leg = { from: string; to: string; plan: TravelPlan };
 
 function pointOf(stop: Stop): { lat: number; lng: number } | null {
   const parsed = stop.coords ? parseCoords(stop.coords) : null;
-  if (parsed) return parsed;
-  const place = resolvePlace(stop.label);
-  return place ? { lat: place.lat, lng: place.lng } : null;
+  // Only Google-verified coordinates attached by plannerService are valid
+  // for proximity ordering. Do not substitute approximate catalogue pins.
+  return parsed;
 }
 
 /**

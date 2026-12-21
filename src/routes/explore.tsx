@@ -121,7 +121,7 @@ function Explore() {
             key={p}
             onClick={() => setPrice(p)}
             className={`rounded-full border px-3 py-1.5 text-[11px] transition-colors ${
-              price === p ? "border-accent bg-secondary text-accent" : "border-border"
+              price === p ? "border-gold-line bg-gold-soft text-accent" : "border-border bg-card hover:border-gold-line"
             }`}
           >
             {p === 0 ? t("anyBudget") : "$".repeat(p)}
@@ -187,7 +187,7 @@ function Explore() {
           {list.map((m, i) => (
             <li
               key={m.id}
-              className="animate-rise rounded-2xl border border-border bg-card p-4 shadow-elegant"
+              className="animate-rise rounded-2xl border border-border bg-card p-4 shadow-card transition-colors hover:border-gold-line"
               style={{ animationDelay: `${i * 40}ms` }}
             >
               <div className="flex items-start gap-3">

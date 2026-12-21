@@ -85,7 +85,7 @@ function Profile() {
           <span className="text-sm">{t("theme")}</span>
           <div className="flex items-center gap-2">
             <Sun className="size-4 text-muted-foreground" />
-            <Switch checked={theme === "dark"} onCheckedChange={toggleTheme} />
+            <Switch checked={theme === "dark"} onCheckedChange={toggleTheme} aria-label={t("theme")} />
             <Moon className="size-4 text-muted-foreground" />
           </div>
         </div>
@@ -140,7 +140,7 @@ function Profile() {
               </li>
             ))}
           </ul>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-accent/50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-gold-line bg-gold-soft/45 p-3">
             <div>
               <p className="text-xs font-semibold">
                 {lang === "en" ? "How was your Jordan adventure? 🇯🇴" : "كيف كانت مغامرتك في الأردن؟ 🇯🇴"}

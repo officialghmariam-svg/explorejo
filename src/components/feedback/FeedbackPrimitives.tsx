@@ -115,8 +115,8 @@ export function Chip({
       }}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
         selected
-          ? "border-accent bg-secondary text-accent shadow-elegant scale-[1.02]"
-          : "border-border bg-card text-muted-foreground hover:border-accent/60 hover:text-foreground"
+          ? "border-accent bg-gold-soft text-accent shadow-card scale-[1.02]"
+          : "border-border bg-card text-muted-foreground hover:border-gold-line hover:text-foreground"
       }`}
     >
       {selected && <span aria-hidden>✓</span>}
@@ -129,7 +129,7 @@ export function Chip({
 export function DemoBadge() {
   const { tr } = useApp();
   return (
-    <span className="rounded-full border border-dashed border-accent/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+    <span className="rounded-full border border-dashed border-gold-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
       {tr({ en: "Demo Review", ar: "تقييم تجريبي" })}
     </span>
   );

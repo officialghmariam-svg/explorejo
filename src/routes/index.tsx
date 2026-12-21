@@ -1,12 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Bus, CalendarRange, ScanLine, Sparkles, Star, Store } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 
 import { SafetyCard } from "@/components/SafetyCard";
 import { DailyFactCard } from "@/components/DailyFactCard";
+import { QuickActionsSection } from "@/components/QuickActionsSection";
 import { TravelerStories } from "@/components/feedback/TravelerStories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import hero from "@/assets/hero-wadirum.jpg";
+import hero from "@/assets/hero-petra.jpg";
 import { useApp } from "@/lib/app-state";
 import { landmarks } from "@/lib/jordan-data";
 
@@ -31,14 +32,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const actions = [
-  { to: "/planner", icon: CalendarRange, label: { en: "AI Trip Planner", ar: "مخطط الرحلات" } },
-  { to: "/scan", icon: ScanLine, label: { en: "Vision Scan", ar: "المسح البصري" } },
-  { to: "/transit", icon: Bus, label: { en: "Bus & Transit", ar: "الباصات والتنقل" } },
-  { to: "/explore", icon: Store, label: { en: "Local Crafts", ar: "الحرف المحلية" } },
-  { to: "/assistant", icon: Sparkles, label: { en: "AI Assistant", ar: "المساعد الذكي" } },
-];
-
 function Index() {
   const { t, tr } = useApp();
 
@@ -47,7 +40,7 @@ function Index() {
       <section className="relative overflow-hidden">
         <img
           src={hero}
-          alt="Wadi Rum desert at dusk in Jordan"
+          alt="The Treasury at Petra, Jordan"
           width={1400}
           height={1200}
           className="h-[62vh] min-h-[380px] w-full object-cover"
@@ -70,28 +63,7 @@ function Index() {
         </div>
       </section>
 
-      <section className="px-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          {t("quickActions")}
-        </h2>
-        <div className="grid grid-cols-2 gap-3">
-          {actions.map(({ to, icon: Icon, label }, i) => (
-            <Link
-              key={to}
-              to={to}
-              className={`glass-panel group flex animate-rise flex-col gap-3 rounded-2xl p-4 transition-colors hover:border-accent ${
-                i === 4 ? "col-span-2" : ""
-              }`}
-              style={{ animationDelay: `${i * 60}ms` }}
-            >
-              <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-accent">
-                <Icon className="size-5" />
-              </span>
-              <span className="text-sm font-semibold">{tr(label)}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <QuickActionsSection />
 
       <SafetyCard />
 
@@ -108,7 +80,7 @@ function Index() {
             <Link
               key={l.id}
               to="/scan"
-              className="relative w-56 shrink-0 overflow-hidden rounded-2xl border border-border shadow-elegant"
+              className="relative w-56 shrink-0 overflow-hidden rounded-2xl border border-border shadow-card transition-all hover:border-gold-line"
             >
               <img
                 src={l.image}
@@ -127,7 +99,7 @@ function Index() {
               <div className="absolute inset-x-3 bottom-3">
                 <p className="text-sm font-semibold text-white">{tr(l.name)}</p>
                 <p className="text-[11px] text-white/70">{tr(l.site)}</p>
-                <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-accent">
+                <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-gold-on-dark">
                   <Star className="size-3 fill-current" /> {l.confidence.toFixed(1)}% {t("confidence")}
                 </span>
               </div>
@@ -137,11 +109,14 @@ function Index() {
       </section>
 
       <section className="px-5">
-        <div className="bedouin-pattern relative overflow-hidden rounded-2xl border border-border p-5">
-          <div className="absolute inset-0 bg-hero-gradient opacity-90" />
+        <div className="bedouin-pattern gold-line-top relative overflow-hidden rounded-2xl border border-gold-line bg-card p-5 shadow-card">
+          <div className="absolute inset-0 bg-hero-gradient opacity-95" />
           <div className="relative space-y-2">
-            <p className="text-xs uppercase tracking-widest text-accent">ExploreJO</p>
-            <p className="text-lg font-semibold">{t("brandTagline")}</p>
+            <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-accent">
+              <span className="gold-rule" aria-hidden="true" />
+              ExploreJO
+            </p>
+            <p className="text-lg font-semibold text-foreground">{t("brandTagline")}</p>
             <p className="text-xs text-muted-foreground">
               Petra · Wadi Rum · Dead Sea · Jerash · Aqaba · Amman Citadel
             </p>

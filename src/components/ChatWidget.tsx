@@ -36,7 +36,7 @@ export function ChatWidget() {
   return (
     <>
       {open && (
-        <div className="fixed inset-x-3 bottom-24 z-50 flex max-h-[70vh] flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-elegant sm:inset-x-auto sm:end-5 sm:w-[380px] lg:bottom-24">
+        <div className="fixed inset-x-3 bottom-[5.5rem] z-50 flex max-h-[70vh] flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-elegant sm:inset-x-auto sm:end-5 sm:w-[380px] lg:bottom-24">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div>
               <p className="text-sm font-semibold">{t("chatTitle")}</p>
@@ -93,7 +93,7 @@ export function ChatWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-label={t("chatTitle")}
         aria-expanded={open}
-        className="fixed bottom-20 end-4 z-50 size-12 rounded-full bg-accent-gradient text-accent-foreground shadow-elegant lg:bottom-6"
+        className="fixed bottom-[5.5rem] end-4 z-50 size-12 rounded-full bg-accent-gradient text-accent-foreground shadow-elegant lg:bottom-6"
       >
         {open ? <X className="size-5" /> : <MessageSquareText className="size-5" />}
       </Button>

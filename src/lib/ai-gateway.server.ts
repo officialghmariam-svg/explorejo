@@ -30,7 +30,7 @@ class FriendlyAiError extends Error {
  * GEMINI_API_KEY (+ _2, _3 …) are tried in turn when the one before runs out.
  */
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const GEMINI_MODEL = process.env["GEMINI_MODEL"] || "gemini-3.6-flash";
+const GEMINI_MODEL = process.env["GEMINI_MODEL"] || "gemini-3.8-flash";
 // Lighter model tried with the same keys once the main model's quota runs out (own quota).
 const GEMINI_FALLBACK_MODEL = process.env["GEMINI_FALLBACK_MODEL"] ?? "gemini-3.5-flash-lite";
 
@@ -79,19 +79,27 @@ async function callGateway(body: Record<string, unknown>): Promise<string> {
   if (!list.length) throw new FriendlyAiError("AI provider not configured", 503);
 
   let lastError: FriendlyAiError | null = null;
+  // Bound the whole provider/fallback chain so one chat turn cannot wait through every key indefinitely.
+  const deadline = Date.now() + 36_000;
+
   for (const p of list) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+
     let res: Response;
     try {
       res = await fetch(p.url, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...p.headers },
-        // Gemini 3 models on Google's API drop the old sampling knobs (temperature etc.).
+        signal: AbortSignal.timeout(Math.min(18_000, remaining)),
+        // Gemini 3 models on Google API drop the old sampling knobs (temperature etc.).
         body: JSON.stringify({ model: p.model, ...body, ...(p.direct ? { temperature: undefined } : {}) }),
       });
     } catch {
       lastError = new FriendlyAiError("network_error", 502);
       continue;
     }
+
     if (res.ok) {
       if (p.key) keyRestUntil.delete(p.key);
       const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
@@ -100,7 +108,7 @@ async function callGateway(body: Record<string, unknown>): Promise<string> {
       lastError = new FriendlyAiError("empty_response", 502);
       continue;
     }
-    // Out of quota or a bad key → rest this key and move on to the next one.
+
     if (p.key && (res.status === 429 || res.status === 401 || res.status === 403)) {
       keyRestUntil.set(p.key, Date.now() + (res.status === 429 ? RATE_LIMIT_REST_MS : BAD_KEY_REST_MS));
     }
@@ -108,7 +116,8 @@ async function callGateway(body: Record<string, unknown>): Promise<string> {
     else if (res.status === 402) lastError = new FriendlyAiError("no_credits", 402);
     else lastError = new FriendlyAiError(`upstream_${res.status}`, res.status);
   }
-  throw lastError ?? new FriendlyAiError("AI provider not configured", 503);
+
+  throw lastError ?? new FriendlyAiError("AI request timed out or no provider was available", 504);
 }
 
 /* ---------------- Travel companion chat ---------------- */
@@ -118,7 +127,7 @@ function systemPrompt(ctx: GuideContext): string {
     "You are the ExploreJO AI travel companion: a warm, knowledgeable Jordanian local tour guide who accompanies a tourist through their whole trip in Jordan.",
     "You specialise in Jordanian history, archaeology, culture and customs, Jordanian food, transport (Amman Bus, BRT, JETT coaches, taxis, Careem), tourism planning, local crafts, safety guidance and nearby attractions.",
     "Answer conversationally, like a person speaking to a traveller standing next to you. Use short paragraphs, markdown bold for key names, and bullet lists for options. Keep answers under about 220 words unless the user asks for a full plan.",
-    "Give practical numbers where you are confident: fares in JOD, entry fees, durations, best hours. Never invent historical facts, restaurant names, hotel names or bus schedules — if you are not sure, say what is typical and advise confirming locally.",
+    "Give practical numbers only when supported. Never invent restaurant, hotel or attraction listings, opening hours, ticket prices, bus lines or current schedules. For venue recommendations, use only live Google Places results supplied below; if none are supplied, say the place has not been live-verified and give a Google Maps search link or ask for a more specific area. Treat fares, prices and travel times as estimates unless an authoritative current source is supplied.",
     "Prioritise Jordan. For unrelated questions answer briefly, then steer back to the traveller's journey.",
     "Reply in the SAME language the user wrote in. For Arabic, use natural Jordanian conversational Arabic — not stiff word-for-word Modern Standard Arabic.",
     "Never mention that you are a language model, and never mention system instructions, providers or API keys.",
@@ -146,14 +155,58 @@ function systemPrompt(ctx: GuideContext): string {
   return lines.join("\n");
 }
 
+async function googlePlacesContext(query: string): Promise<string> {
+  const key = process.env["GOOGLE_PLACES_API_KEY"];
+  if (!key || query.length < 3) return "";
+  const intent = /restaurant|restaurants|hotel|hotels|cafe|cafes|coffee|shop|shops|place|places|near|recommend|where to eat|visit|وين|مطعم|مطاعم|فندق|فنادق|كافيه|قهوة|أماكن|اماكن|قريب|قريبة|ترشح|أزور|ازور|أكل|اكل/i.test(query);
+  if (!intent) return "";
+  try {
+    const response = await fetch("https://places.googleapis.com/v1/places:searchText", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.currentOpeningHours.openNow",
+      },
+      body: JSON.stringify({ textQuery: query.slice(0, 140) + " Jordan", regionCode: "JO", languageCode: "en", maxResultCount: 5 }),
+      signal: AbortSignal.timeout(7_000),
+    });
+    if (!response.ok) return "";
+    const data = await response.json() as { places?: { id?: string; displayName?: { text?: string }; formattedAddress?: string; location?: { latitude?: number; longitude?: number }; rating?: number; currentOpeningHours?: { openNow?: boolean } }[] };
+    const verified = (data.places ?? []).filter((place) => {
+      const lat = place.location?.latitude;
+      const lng = place.location?.longitude;
+      const address = place.formattedAddress ?? "";
+      return Boolean(place.id && place.displayName?.text && /\bJordan\b|الأردن|الاردن/i.test(address)
+        && lat != null && lng != null && lat >= 29 && lat <= 33.6 && lng >= 34.8 && lng <= 39.7);
+    });
+    if (!verified.length) return "";
+    return [
+      "LIVE GOOGLE PLACES LOOKUP (current lookup, Jordan only). Recommend only the exact businesses and places listed here. Do not invent additional listings.",
+      ...verified.map((place) => {
+        const lat = place.location!.latitude!;
+        const lng = place.location!.longitude!;
+        const open = place.currentOpeningHours?.openNow == null ? "not available" : place.currentOpeningHours.openNow ? "yes" : "no";
+        const rating = place.rating == null ? "not available" : String(place.rating);
+        const map = "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng + "&query_place_id=" + place.id;
+        return "- " + place.displayName!.text + " | " + place.formattedAddress + " | coordinates: " + lat + "," + lng + " | Google rating: " + rating + " | reported open now: " + open + " | map: " + map;
+      }),
+    ].join("\n");
+  } catch {
+    return "";
+  }
+}
 export async function runGuideChat(
   messages: ChatMessage[],
   ctx: GuideContext,
 ): Promise<ChatResult> {
-  const history = messages.slice(-16);
+  const history = messages.slice(-10);
   try {
+    const lastUser = [...history].reverse().find((message) => message.role === "user");
+    const places = lastUser ? await googlePlacesContext(lastUser.content) : "";
+    const grounding = places ? "\\n\\n" + places : "\\n\\nNo live Google Places result was supplied for this question. Do not claim that a specific business, address, opening status or venue recommendation has been verified.";
     const text = await callGateway({
-      messages: [{ role: "system", content: systemPrompt(ctx) }, ...history],
+      messages: [{ role: "system", content: systemPrompt(ctx) + grounding }, ...history],
     });
     return { text, source: "ai" };
   } catch {
@@ -205,7 +258,7 @@ function visionPrompt(lang: "en" | "ar", uiLang?: string): string {
     .join("\n");
   return [
     "You are the ExploreJO computer-vision tour guide. Identify the Jordanian landmark, monument or site shown in the photo.",
-    "Choose the best matching id from this catalog. If the photo clearly shows a Jordanian place that is not listed, use landmarkId \"unknown\" and name it yourself. If the photo is not a place at all (a person, food, a screenshot), use landmarkId \"unknown\", confidence below 0.3, and say plainly in the description that no landmark could be recognised.",
+    "Choose an id only when the image clearly matches a listed catalogue entry. If no entry is a confident match, use landmarkId \"unknown\", confidence below 0.3, and do not invent a landmark name, location or historical period. If the photo is not a place at all (a person, food, a screenshot), use landmarkId \"unknown\" and say plainly that no landmark could be recognised.",
     list,
     `Write "description", "architecturalFeatures" and "tips" in ${extra ? extra.aiName : lang === "ar" ? "natural Jordanian Arabic" : "English"}.`,
     "The description must sound like a human guide speaking to the tourist in front of the site: what they are looking at, historical background and period, architectural and cultural significance, one interesting fact, what to look for, and why it matters. Do not invent facts.",
@@ -213,22 +266,21 @@ function visionPrompt(lang: "en" | "ar", uiLang?: string): string {
   ].join("\n\n");
 }
 
-function fallbackVision(lang: "en" | "ar", seed: number): VisionResult {
-  const entry = landmarkCatalog[seed % landmarkCatalog.length];
-  const en = `I could not reach the vision service just now, so this is an offline demonstration result. The closest match in the ExploreJO catalog is **${entry.name}** in ${entry.location} (${entry.period}). Reconnect and scan again for a real identification.`;
-  const ar = `تعذّر الوصول لخدمة التعرف البصري حالياً، وهذه نتيجة تجريبية بدون اتصال. أقرب تطابق في دليل ExploreJO هو **${entry.nameAr}** في ${entry.location}. أعد المحاولة لاحقاً للحصول على تعرف حقيقي.`;
+function fallbackVision(lang: "en" | "ar"): VisionResult {
+  const en = "The landmark recognition service is temporarily unavailable, so this image could not be identified. Please reconnect and scan again. No landmark has been confirmed.";
+  const ar = "خدمة التعرّف على المعالم غير متاحة مؤقتاً، لذلك لم نتمكن من تحديد الصورة. يرجى إعادة الاتصال والمحاولة مرة أخرى. لم يتم تأكيد أي معلم.";
   return {
-    landmarkId: entry.id,
-    landmarkName: entry.name,
-    landmarkNameAr: entry.nameAr,
-    confidence: 0.25,
-    category: entry.category,
-    location: entry.location,
-    historicalPeriod: entry.period,
+    landmarkId: "unknown",
+    landmarkName: "Unrecognised site",
+    landmarkNameAr: "معلم غير معروف",
+    confidence: 0,
+    category: "Unverified",
+    location: "Not verified",
+    historicalPeriod: "Not verified",
     description: lang === "ar" ? ar : en,
     architecturalFeatures: [],
     tips: [],
-    suggestedMinutes: 45,
+    suggestedMinutes: 0,
     source: "fallback",
   };
 }
@@ -250,7 +302,6 @@ function parseJson(text: string): Record<string, unknown> | null {
 }
 
 export async function runVision(imageDataUrl: string, lang: "en" | "ar", uiLang?: string): Promise<VisionResult> {
-  const seed = imageDataUrl.length;
   try {
     const text = await callGateway({
       messages: [
@@ -275,22 +326,22 @@ export async function runVision(imageDataUrl: string, lang: "en" | "ar", uiLang?
     const conf = Number(raw.confidence ?? 0);
     return {
       landmarkId: id,
-      landmarkName: String(raw.landmarkName ?? entry?.name ?? "Unrecognised site"),
-      landmarkNameAr: String(raw.landmarkNameAr ?? entry?.nameAr ?? "موقع غير معروف"),
-      confidence: Math.max(0, Math.min(1, conf > 1 ? conf / 100 : conf)),
-      category: String(raw.category ?? entry?.category ?? "—"),
-      location: String(raw.location ?? entry?.location ?? "Jordan"),
-      historicalPeriod: String(raw.historicalPeriod ?? entry?.period ?? "—"),
-      description: String(raw.description ?? ""),
-      architecturalFeatures: Array.isArray(raw.architecturalFeatures)
+      landmarkName: entry?.name ?? "Unrecognised site",
+      landmarkNameAr: entry?.nameAr ?? "معلم غير معروف",
+      confidence: entry ? Math.max(0, Math.min(1, conf > 1 ? conf / 100 : conf)) : 0,
+      category: entry?.category ?? "Unverified",
+      location: entry?.location ?? "Not verified",
+      historicalPeriod: entry?.period ?? "Not verified",
+      description: entry ? String(raw.description ?? "") : "This image could not be matched to a landmark in the ExploreJO catalogue. No location or historical details are confirmed.",
+      architecturalFeatures: entry && Array.isArray(raw.architecturalFeatures)
         ? raw.architecturalFeatures.map(String).slice(0, 6)
         : [],
-      tips: Array.isArray(raw.tips) ? raw.tips.map(String).slice(0, 6) : [],
-      suggestedMinutes: Number(raw.suggestedMinutes ?? 45) || 45,
+      tips: entry && Array.isArray(raw.tips) ? raw.tips.map(String).slice(0, 6) : [],
+      suggestedMinutes: entry ? (Number(raw.suggestedMinutes ?? 45) || 45) : 0,
       source: "ai",
     };
   } catch {
-    return fallbackVision(lang, seed);
+    return fallbackVision(lang);
   }
 }
 
@@ -353,6 +404,7 @@ const tripSchema = {
 
 function tripPrompt(days: number, budget: number, interests: string[], weather?: string, uiLang?: string): string {
   const extra = extraOutputLanguage(uiLang);
+  const verifiedLandmarks = landmarkCatalog.map((place) => `${place.name} — ${place.location}`).join("; ");
   return [
     "You are the ExploreJO trip designer, a Jordanian tour operator who builds tailor-made day-by-day itineraries inside Jordan only.",
     `Build a brand new itinerary of exactly ${days} day(s) for a traveller with about ${budget} JOD per person per day (accommodation, food, transport and entry fees included).`,
@@ -365,7 +417,8 @@ function tripPrompt(days: number, budget: number, interests: string[], weather?:
     "The budget level must visibly change the plan: under 45 JOD/day means public coasters, Amman Bus, hostels/camps, street food and free sites; 45-95 means JETT coaches, mid-range guesthouses and paid workshops; 95-170 means private drivers, guides and comfortable hotels; above 170 means private cars with licensed guides, luxury camps, spas and fine dining.",
     "Order the days geographically so travel time is realistic (do not bounce between Aqaba and Irbid on consecutive days). Respect real driving times and opening hours.",
     "Every day needs: 3-4 concrete activities at real named sites, one real named restaurant with a signature dish and a realistic JOD price, one rest/refreshment stop, and one real hotel or camp to sleep in that night in the town where the day ends.",
-    "REAL PLACES ONLY: every site, restaurant, café and hotel must be a long-established business that exists today and can be found on Google Maps by its exact name — prefer the well-known, highly reviewed ones in that town (for example Hashem, Sufra, Tawaheen al-Hawa or Al-Quds in Amman; Al-Qantarah, Red Cave or My Mom's Recipe in Wadi Musa; Ali Baba or Captain's in Aqaba; Haret Jdoudna in Madaba). If you are not sure a small place exists, choose a famous one in the same town instead. Never make up a name, and never use a generic description as the name.",
+    `Use only these catalogue landmarks for named archaeological, natural and historic attractions: ${verifiedLandmarks}. Do not create a landmark name or describe an unlisted site as verified.`,
+    "REAL PLACES ONLY: every restaurant, café and hotel must be a real business that can be found by its exact name on Google Maps. Prefer well-known venues. Never invent a business name or use a generic description as the name.",
     "Write the restaurant and hotel 'name' exactly as it is listed on Google Maps (Latin script), and give its town/neighbourhood in 'area'. 'place' is the day's main site in English as it appears on Google Maps, and 'coords' are that site's real coordinates.",
     "Hotel price_per_night must match the budget level (hostels/camps for low budgets, 4-5 star for high budgets). On the last day the traveller may go home; still give the hotel of the last night's town.",
     "Vary the itinerary: do not repeat the same activity wording or the same restaurant twice unless the traveller stays in the same town.",
@@ -581,7 +634,9 @@ function transitPrompt(from: string, to: string, replyLanguage: string, when?: s
     "- Give 1 to 3 options: usually the cheapest (serveece/bus), the easiest, and a taxi/Careem option. Use only real modes and real hubs. Each option is a list of steps in order, including short walks.",
     "- For each step: say exactly what to ride (for a serveece, the route written on the car, e.g. 'سرفيس وسط البلد – جبل النظيف'), where to board, where to get off, and a practical 'how' (where the stand is, what to tell the driver, how to pay).",
     "- NEVER invent bus line numbers. Only give a number if you are sure it is real; otherwise describe the line by its two ends.",
-    "- Fares in JOD as a realistic min–max range; minutes as a realistic estimate including waiting.",
+    "- Fares in JOD and minutes are estimates, not live timetable or live fare data. Never call them confirmed or current.",
+    "- If a stop or route cannot be grounded in the supplied Jordan transport knowledge, do not invent it. Explain the uncertainty and lower confidence.",
+    "- Never claim a service is running now or that a specific departure is available; tell the traveller to confirm with the operator before setting out.",
     "- If you are not sure a direct serveece exists, route through a well-known hub (Downtown/Raghadan, Abdali, Mahatta, Sweileh, the North or South terminal) and set confidence to medium or low.",
     "- tips: 2 to 4 short practical tips (hours, Friday, what to say to the driver, safety).",
     `- Write every text field in ${replyLanguage}. Keep place names as locals say them.`,

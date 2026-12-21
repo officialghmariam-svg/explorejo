@@ -7,7 +7,7 @@ import { QuickActionsSection } from "@/components/QuickActionsSection";
 import { TravelerStories } from "@/components/feedback/TravelerStories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import hero from "@/assets/hero-wadirum.jpg";
+import hero from "@/assets/hero-petra.jpg";
 import { useApp } from "@/lib/app-state";
 import { landmarks } from "@/lib/jordan-data";
 
@@ -40,7 +40,7 @@ function Index() {
       <section className="relative overflow-hidden">
         <img
           src={hero}
-          alt="Wadi Rum desert at dusk in Jordan"
+          alt="The Treasury at Petra, Jordan"
           width={1400}
           height={1200}
           className="h-[62vh] min-h-[380px] w-full object-cover"

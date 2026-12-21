@@ -117,9 +117,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try { const saved = localStorage.getItem("explorejo-state-v1"); if (saved && JSON.parse(saved).theme === "light") document.documentElement.classList.remove("dark"); } catch {}`,
+          }}
+        />
       </head>
       <body>
         {children}
